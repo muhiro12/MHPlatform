@@ -163,9 +163,10 @@ See [In-app announcements](announcements.md).
 
 ## Native file packages
 
-Add the standalone `MHFilePackage` product only to a target that imports or
-exports directory packages. Neither umbrella depends on it. Single JSON formats
-need no changes. Supply per-manifest, per-file, aggregate file-byte and file-count
+Add the standalone `MHFilePackage` product to the target that handles directory
+transport or suggests [export filenames](#suggested-export-filenames).
+Neither umbrella depends on it. For directory transport, supply
+per-manifest, per-file, aggregate file-byte and file-count
 limits. Use `manifest.json` and optional `assets/` for new formats, or configure
 the published manifest and directory names (for example `photos/`).
 
@@ -183,3 +184,29 @@ To export, pass the encoded manifest and
 files keyed by relative path to `fileWrapper(manifest:files:)` and hand the
 wrapper to the native document exporter. The app owns its content type, schema,
 identity checks, conflict choices and eventual database writes.
+
+### Suggested export filenames
+
+For a user-initiated data export, use the same app-owned naming entry point in
+Settings and App Intents. Capture the export instant once and pass it to the
+archive encoder if the format records it.
+
+```swift
+import Foundation
+import MHFilePackage
+
+let exportedAt = Date.now
+let stem = MHExportFilename.stem(appName: "Journal", exportedAt: exportedAt)
+// For example, Journal-Export-2026-12-03_09-15-07+0900
+```
+
+The helper uses the local Gregorian date, seconds and numeric UTC offset at
+that instant. Supply a stable filename-safe app name. Pass the stem to a
+document exporter that supplies the extension, or append the format's extension
+once when constructing a complete filename. Flat JSON exports can use this
+helper on its own.
+
+The app or user chooses the destination URL and any replacement. Two exports
+within one second can have the same suggestion. On import, read the format
+version, timestamps and identity from the contents so renaming a file is safe.
+Reports and user-titled documents can keep their own naming conventions.

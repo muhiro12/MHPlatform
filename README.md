@@ -230,7 +230,7 @@ Granular core-safe products, optional UI bridges, and optional shells:
 - `MHRemoteUpdate`
 - `MHRemoteConfig`
 - `MHDeepLinking`
-- `MHFilePackage` (standalone directory-package transport)
+- `MHFilePackage` (directory-package transport and suggested export filenames)
 - `MHLogging`
 - `MHLoggingUI`
 - `MHNotificationPlans`

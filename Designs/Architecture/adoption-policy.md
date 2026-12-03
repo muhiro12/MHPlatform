@@ -140,6 +140,13 @@ They are not part of the minimum runtime/bootstrap baseline.
 4. Keep App Intent, widget, watch, and extension adapters thin over app-owned
    shared APIs and core-safe MHPlatform primitives.
 
+When a capability leaves a name or URL to the host, define it once where all
+of the app's callers can use it. For example, a Settings toggle and its App
+Intent can share one `MHPreferences` descriptor, including its storage key and
+default. Changing a published key requires a plan for previously saved values.
+When adopting the [suggested naming convention](consumer-boundaries.md#suggested-export-filenames)
+for data exports, use the shared stem and apply the format's extension once.
+
 ## Out Of Scope For This Run
 
 - Editing downstream app repositories
