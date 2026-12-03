@@ -3,6 +3,8 @@ import MHPreferences
 
 /// UserDefaults-backed pending deep-link storage.
 public final class MHDeepLinkStore: @unchecked Sendable {
+    // Defaults observers may call back into the store synchronously.
+    private let lock = NSRecursiveLock()
     private let userDefaults: UserDefaults
     private let key: String
 
@@ -45,29 +47,30 @@ public final class MHDeepLinkStore: @unchecked Sendable {
 
     /// Consumes and clears the latest pending URL.
     public func consumeLatest() -> URL? {
-        defer {
-            clear()
+        lock.withLock {
+            guard userDefaults.object(forKey: key) != nil else {
+                return nil
+            }
+            let stored = userDefaults.string(forKey: key)
+            userDefaults.removeObject(forKey: key)
+            return stored.flatMap(URL.init(string:))
         }
-
-        guard let urlString = userDefaults.string(forKey: key) else {
-            return nil
-        }
-        return URL(string: urlString)
     }
 
     /// Clears any pending URL without consuming it.
     public func clear() {
-        userDefaults.removeObject(forKey: key)
+        replacePendingURL(nil)
     }
 
     /// Replaces the pending URL, or clears it when `nil` is provided.
     public func replacePendingURL(_ url: URL?) {
-        guard let url else {
-            clear()
-            return
+        lock.withLock {
+            if let url {
+                userDefaults.set(url.absoluteString, forKey: key)
+            } else {
+                userDefaults.removeObject(forKey: key)
+            }
         }
-
-        userDefaults.set(url.absoluteString, forKey: key)
     }
 
     /// Stores a pending URL, or clears the store when `nil` is provided.

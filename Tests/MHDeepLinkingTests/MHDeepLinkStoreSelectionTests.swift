@@ -5,6 +5,27 @@ import Testing
 
 struct MHDeepLinkStoreSelectionTests {
     @Test
+    func simultaneousConsumersOfOneStoreReceiveThePendingURLOnce() async throws {
+        let suite = "tests.deep-link.concurrent.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = MHDeepLinkStore(userDefaults: defaults, key: "pending-url")
+        let url = try #require(URL(string: "example://settings"))
+        store.ingest(url)
+        let consumed = await withTaskGroup(of: URL?.self) { group in
+            for _ in 0..<16 {
+                group.addTask { store.consumeLatest() }
+            }
+            var urls = [URL]()
+            for await case let result? in group {
+                urls.append(result)
+            }
+            return urls
+        }
+        #expect(consumed == [url])
+    }
+
+    @Test
     func selection_shares_pending_url_only_with_the_selected_suite() throws {
         let suiteName = "tests.deep-link.selection.\(UUID())"
         let otherSuiteName = "tests.deep-link.other.\(UUID())"

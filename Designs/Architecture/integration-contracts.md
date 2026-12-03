@@ -224,7 +224,9 @@ Callback-injection tests establish runtime behavior, not StoreKit UI delivery.
 - `MHDeepLinkInbox` is an `actor` and serializes latest-pending state.
 - `MHObservableDeepLinkInbox` is `@MainActor` and `@Observable` while mirroring
   the latest pending URL from an underlying `MHDeepLinkInbox`.
-- `MHDeepLinkStore` is `UserDefaults` backed; caller owns cross-thread usage policy.
+- `MHDeepLinkStore` serializes reads and writes through the same instance.
+  Share one instance per key within a process. Separate processes using the
+  same defaults suite have a best-effort, single-slot navigation handoff.
 
 ### Intended Call Sites
 
