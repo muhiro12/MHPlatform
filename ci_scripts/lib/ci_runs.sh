@@ -140,12 +140,7 @@ run_and_capture() {
   LAST_LOG_PATH="$LOG_DIR/${step_name}.log"
   log_command "$@"
 
-  set +e
   "$@" 2>&1 | tee "$LAST_LOG_PATH"
-  local command_status=${PIPESTATUS[0]}
-  set -e
-
-  return "$command_status"
 }
 
 write_summary() {

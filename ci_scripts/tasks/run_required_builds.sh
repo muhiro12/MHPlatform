@@ -124,7 +124,9 @@ check_log_for_local_warnings() {
   local warning_report_path="$LOG_DIR/${warning_identifier}.log"
   local warning_pattern="^${escaped_repository_root}/(Sources/|Tests/|Example/|Fixtures/Consumers/|Package\\.swift:).*warning:"
 
-  if rg -n --color never "$warning_pattern" "$log_path" >"$warning_report_path"; then
+  local warnings
+  if warnings=$(grep -En "$warning_pattern" "$log_path"); then
+    printf '%s\n' "$warnings" >"$warning_report_path"
     echo "Local compiler warnings were detected." >&2
     cat "$warning_report_path" >&2
     failed_step="$step_description"
@@ -132,9 +134,13 @@ check_log_for_local_warnings() {
     overall_result="failure"
     run_note="A required step failed. Review failure details and logs."
     return 1
+  elif [[ $? -ne 1 ]]; then
+    echo "Could not check compiler warnings in $log_path." >&2
+    failed_step="$step_description"
+    failed_log="$log_path"
+    return 1
   fi
 
-  rm -f "$warning_report_path"
   return 0
 }
 
@@ -142,6 +148,7 @@ needs_swiftlint=false
 needs_package_build=false
 needs_package_tests=false
 needs_consumer_fixtures=false
+needs_validator_tests=false
 
 if $should_force_all; then
   echo "Running full verification set."
@@ -149,6 +156,7 @@ if $should_force_all; then
   needs_package_build=true
   needs_package_tests=true
   needs_consumer_fixtures=true
+  needs_validator_tests=true
   run_note="Executed full CI verification for MHPlatform."
 else
   changed_files=$(
@@ -165,7 +173,7 @@ else
     exit 0
   fi
 
-  if grep -Eq '^(Sources/|Tests/|Example/|Fixtures/Consumers/|Package\.swift$|Package\.resolved$|\.swiftlint\.yml$)' <<<"$changed_files"; then
+  if grep -Eq '^(Sources/|Tests/|Tools/.*\.swift$|Example/|Fixtures/Consumers/|Package\.swift$|Package\.resolved$|\.swiftlint\.yml$)' <<<"$changed_files"; then
     needs_swiftlint=true
   fi
 
@@ -181,9 +189,17 @@ else
     needs_consumer_fixtures=true
   fi
 
-  if ! $needs_swiftlint && ! $needs_package_build && ! $needs_package_tests && ! $needs_consumer_fixtures; then
+  if grep -Eq \
+    -e '^Sources/(MHAnnouncements|MHRemoteConfig|MHRemoteUpdate)/' \
+    -e '^Tools/RemoteConfigValidator\.swift$' \
+    -e '^ci_scripts/tasks/(build|test)_remote_config_validator\.sh$' \
+    -e '^ci_scripts/tests/test_remote_config_validator\.py$' <<<"$changed_files"; then
+    needs_validator_tests=true
+  fi
+
+  if ! $needs_swiftlint && ! $needs_package_build && ! $needs_package_tests && ! $needs_consumer_fixtures && ! $needs_validator_tests; then
     echo "No package verification inputs changed."
-    run_note="No changes under Sources/, Tests/, Example/, Package.swift, Package.resolved, or .swiftlint.yml. Build/test steps were skipped."
+    run_note="No package verification inputs changed. Build/test steps were skipped."
     exit 0
   fi
 
@@ -231,4 +247,11 @@ if $needs_package_tests; then
     "Check local compiler warnings in test log" \
     "$LAST_LOG_PATH" \
     "test_shared_library_local_warnings"
+fi
+
+if $needs_validator_tests; then
+  run_step \
+    "test_remote_config_validator" \
+    "Test the remote configuration publisher validator" \
+    bash "$repository_root/ci_scripts/tasks/test_remote_config_validator.sh"
 fi
