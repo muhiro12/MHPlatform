@@ -126,6 +126,64 @@ struct FilePackageTests {
         await #expect(throws: CancellationError.self) { try await task.value }
     }
 
+    @Test
+    func stagingOwnsVerifiedFilesUntilReviewEnds() async throws {
+        let count = 150_000
+        let payload = Data(repeating: 7, count: count)
+        let path = "assets/nested/large.bin"
+        let empty = "assets/empty.bin"
+        let budget = MHFilePackage.Limits(manifestBytes: 32, fileBytes: count, totalFileBytes: count, fileCount: 2)
+        let transport = try MHFilePackage(limits: budget)
+        let url = temporaryURL()
+        defer { try? FileManager.default.removeItem(at: url) }
+        try transport.fileWrapper(manifest: manifest, files: [path: payload, empty: Data()])
+            .write(to: url, options: .atomic, originalContentsURL: nil)
+
+        let stagedURL: URL
+        do {
+            let snapshot = try await transport.stage(at: url) { _ in
+                [.init(path: path, byteCount: count, sha256: Data(SHA256.hash(data: payload))),
+                 .init(path: empty, byteCount: 0)]
+            }
+            try FileManager.default.removeItem(at: url)
+            #expect(snapshot.manifest == manifest)
+            stagedURL = try #require(snapshot.files[path])
+            let emptyURL = try #require(snapshot.files[empty])
+            try withExtendedLifetime(snapshot) {
+                let staged = try Data(contentsOf: stagedURL)
+                let emptyBytes = try Data(contentsOf: emptyURL)
+                #expect(staged == payload)
+                #expect(emptyBytes.isEmpty)
+            }
+        }
+        #expect(FileManager.default.fileExists(atPath: stagedURL.deletingLastPathComponent().path) == false)
+    }
+
+    @Test
+    func stagingRejectsPartialOrInvalidContents() async throws {
+        let (transport, url) = try package()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let extra = "assets/extra"
+        try bytes.write(to: url.appending(path: extra))
+        await #expect(throws: MHFilePackage.Failure.integrityMismatch) {
+            try await transport.stage(at: url) { _ in
+                [.init(path: "assets/file"), .init(path: extra, sha256: Data())]
+            }
+        }
+        await #expect(throws: MHFilePackage.Failure.invalidPackage) {
+            try await transport.stage(at: url) { _ in
+                [.init(path: extra), .init(path: extra)]
+            }
+        }
+        let task = Task {
+            try await transport.stage(at: url) { _ in
+                withUnsafeCurrentTask { $0?.cancel() }
+                return []
+            }
+        }
+        await #expect(throws: CancellationError.self) { try await task.value }
+    }
+
     private func temporaryURL() -> URL {
         FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
     }

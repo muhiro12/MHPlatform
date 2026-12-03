@@ -1,4 +1,3 @@
-import CryptoKit
 import Foundation
 
 /// Opt-in transport for app-owned directory formats, independent of record and manifest schemas.
@@ -18,15 +17,6 @@ public struct MHFilePackage: Sendable {
             self.byteCount = byteCount
             self.sha256 = sha256
         }
-
-        func verify(_ data: Data) throws {
-            if let byteCount, data.count != byteCount {
-                throw Failure.integrityMismatch
-            }
-            if let sha256, Data(SHA256.hash(data: data)) != sha256 {
-                throw Failure.integrityMismatch
-            }
-        }
     }
 
     /// Detached bytes suitable for later review without provider access.
@@ -35,6 +25,24 @@ public struct MHFilePackage: Sendable {
         public let manifest: Data
         /// Only the app-declared files, keyed by relative path.
         public let files: [String: Data]
+    }
+
+    /// Detached manifest bytes and staged assets keyed by their declared relative paths.
+    /// The URLs are valid while the snapshot is retained. Copy files that need a longer lifetime.
+    public final class StagedSnapshot: Sendable {
+        public let manifest: Data
+        public let files: [String: URL]
+        private let directory: URL
+
+        init(manifest: Data, files: [String: URL], directory: URL) {
+            self.manifest = manifest
+            self.files = files
+            self.directory = directory
+        }
+
+        deinit {
+            try? FileManager.default.removeItem(at: directory)
+        }
     }
 
     /// Bounds apply on import and export, including packages containing many small files.

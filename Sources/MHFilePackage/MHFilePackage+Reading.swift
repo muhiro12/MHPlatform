@@ -2,8 +2,6 @@ import Darwin
 import Foundation
 
 extension MHFilePackage {
-    private static let chunkBytes = 65_536
-
     /// Coordinates one read, letting the adopter validate the manifest/version before opening assets.
     /// Returned data owns its bytes; no URL or file handle escapes the security scope.
     @preconcurrency
@@ -12,6 +10,42 @@ extension MHFilePackage {
         at url: URL,
         references: @Sendable (Data) throws -> [Reference]
     ) async throws -> Snapshot {
+        let (manifest, files) = try readPackage(at: url, references: references) { reader in
+            let data = try reader.data()
+            return (data, data.count)
+        }
+        return .init(manifest: manifest, files: files)
+    }
+
+    /// Streams declared assets to private temporary files. Keep the snapshot alive while using its URLs.
+    @preconcurrency
+    @concurrent
+    public func stage(
+        at url: URL,
+        references: @Sendable (Data) throws -> [Reference]
+    ) async throws -> StagedSnapshot {
+        try Task.checkCancellation()
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(
+            at: directory, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700]
+        )
+        do {
+            let (manifest, files) = try readPackage(at: url, references: references) { reader in
+                let file = directory.appending(path: UUID().uuidString)
+                return (file, try reader.copy(to: file))
+            }
+            return .init(manifest: manifest, files: files, directory: directory)
+        } catch {
+            try? FileManager.default.removeItem(at: directory)
+            throw error
+        }
+    }
+
+    private func readPackage<File>(
+        at url: URL,
+        references: (Data) throws -> [Reference],
+        readAsset: (PackageFileReader) throws -> (File, Int)
+    ) throws -> (Data, [String: File]) {
         try Task.checkCancellation()
         let accessing = url.startAccessingSecurityScopedResource()
         defer {
@@ -24,10 +58,10 @@ extension MHFilePackage {
             throw Failure.invalidPackage
         }
         var coordinationError: NSError?
-        var result: Result<Snapshot, any Error>?
+        var result: Result<(Data, [String: File]), any Error>?
         NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &coordinationError) { coordinated in
             result = Result {
-                try readCoordinated(at: coordinated, references: references)
+                try readCoordinated(at: coordinated, references: references, readAsset: readAsset)
             }
         }
         try Task.checkCancellation()
@@ -40,19 +74,25 @@ extension MHFilePackage {
         return try result.get()
     }
 
-    private func readCoordinated(at url: URL, references: (Data) throws -> [Reference]) throws -> Snapshot {
+    private func readCoordinated<File>(
+        at url: URL,
+        references: (Data) throws -> [Reference],
+        readAsset: (PackageFileReader) throws -> (File, Int)
+    ) throws -> (Data, [String: File]) {
         try Task.checkCancellation()
         let directory = open(url.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
         guard directory >= 0 else {
             throw POSIXError(.init(rawValue: errno) ?? .EIO)
         }
         defer { close(directory) }
-        let manifest = try readFile([manifestName], in: directory, limit: limits.manifestBytes)
+        let manifest = try PackageFileReader(
+            root: directory, path: [manifestName], limit: limits.manifestBytes, reference: nil
+        ).data()
         let entries = try references(manifest)
         guard entries.count <= limits.fileCount else {
             throw Failure.limitExceeded
         }
-        var files = [String: Data]()
+        var files = [String: File]()
         var remaining = limits.totalFileBytes
         for entry in entries {
             try Task.checkCancellation()
@@ -64,53 +104,10 @@ extension MHFilePackage {
             if let count = entry.byteCount, !(0...limit).contains(count) {
                 throw Failure.limitExceeded
             }
-            let data = try readFile(path, in: directory, limit: limit)
-            try entry.verify(data)
-            remaining -= data.count
-            files[entry.path] = data
+            let (file, count) = try readAsset(.init(root: directory, path: path, limit: limit, reference: entry))
+            remaining -= count
+            files[entry.path] = file
         }
-        return .init(manifest: manifest, files: files)
-    }
-
-    // Resolve each component relative to an open directory. A rename cannot redirect
-    // a later open through a previously checked symlink.
-    private func readFile(_ path: [String], in root: Int32, limit: Int) throws -> Data {
-        var descriptor = dup(root)
-        guard descriptor >= 0 else {
-            throw POSIXError(.init(rawValue: errno) ?? .EIO)
-        }
-        defer { close(descriptor) }
-        for (index, name) in path.enumerated() {
-            let flags = O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK
-            let child = openat(descriptor, name, index == path.count - 1 ? flags : flags | O_DIRECTORY)
-            guard child >= 0 else {
-                throw POSIXError(.init(rawValue: errno) ?? .EIO)
-            }
-            close(descriptor)
-            descriptor = child
-        }
-        var metadata = stat()
-        guard fstat(descriptor, &metadata) == 0, metadata.st_mode & S_IFMT == S_IFREG else {
-            throw Failure.invalidPackage
-        }
-        guard metadata.st_size <= limit else {
-            throw Failure.limitExceeded
-        }
-        let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: false)
-        let chunkSize = Self.chunkBytes
-        var bytes = Data()
-        while true {
-            try Task.checkCancellation()
-            // One extra byte detects growth without allocating to the declared limit.
-            let remaining = limit - bytes.count
-            let count = remaining >= chunkSize ? chunkSize : remaining + 1
-            guard let chunk = try handle.read(upToCount: count), !chunk.isEmpty else {
-                return bytes
-            }
-            guard chunk.count <= remaining else {
-                throw Failure.limitExceeded
-            }
-            bytes.append(chunk)
-        }
+        return (manifest, files)
     }
 }

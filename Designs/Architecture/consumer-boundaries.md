@@ -172,7 +172,14 @@ the published manifest and directory names (for example `photos/`).
 Call `read(at:references:)` with an app decoder that checks supported versions
 and returns only the declared paths, expected byte counts and SHA-256 digests.
 Decode or version errors abort before any attachment read. Review the returned
-manifest and bytes after access ends. To export, pass the encoded manifest and
+manifest and bytes after access ends. For large attachments,
+`stage(at:references:)` streams verified files into private temporary storage.
+The returned snapshot owns these files. Look up each local URL by its manifest
+path. Keep the snapshot in the import review state while the review is open.
+For synchronous processing, `withExtendedLifetime(snapshot) { ... }` keeps
+the files available until the closure returns.
+Staging and in-memory reads apply the same limits and integrity checks.
+To export, pass the encoded manifest and
 files keyed by relative path to `fileWrapper(manifest:files:)` and hand the
 wrapper to the native document exporter. The app owns its content type, schema,
 identity checks, conflict choices and eventual database writes.
