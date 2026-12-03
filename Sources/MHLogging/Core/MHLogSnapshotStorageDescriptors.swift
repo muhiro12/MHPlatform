@@ -1,5 +1,11 @@
-/// Caller-owned storage descriptors for current and previous logging snapshots.
+/// Storage descriptors for current and previous logging snapshots.
 public struct MHLogSnapshotStorageDescriptors: Hashable, Sendable {
+    /// Opt-in slots in the app's standard defaults domain for a single logging history.
+    public static let standard = Self(
+        current: .init(storageKey: "mh.logging.currentSession", defaultSelection: .standard),
+        previous: .init(storageKey: "mh.logging.previousSession", defaultSelection: .standard)
+    )
+
     /// Storage descriptor used for the current session snapshot.
     public let current: MHLogSnapshotStorageDescriptor
 

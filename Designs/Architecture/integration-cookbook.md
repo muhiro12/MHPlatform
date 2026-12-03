@@ -128,10 +128,9 @@ final class AppRootModel {
 
     init(logger: MHLogger) {
         let codec = MHDeepLinkCodec<AppRoute>(
-            configuration: .init(
+            configuration: .strict(
                 customScheme: "myapp",
-                preferredUniversalLinkHost: "example.com",
-                allowedUniversalLinkHosts: ["example.com"],
+                universalLinkHost: "example.com",
                 universalLinkPathPrefix: "MyApp",
                 preferredTransport: .customScheme
             )
@@ -408,19 +407,9 @@ final class AppLogging {
     let logger: MHLogger
 
     init() {
-        let mainSelection = MHUserDefaultsSelection.suite("group.com.example.app")
         logging = MHLoggingBootstrap(
             subsystem: "com.example.app",
-            snapshotStorageDescriptors: .init(
-                current: .init(
-                    storageKey: "opaque.example.logging.current-session",
-                    defaultSelection: mainSelection
-                ),
-                previous: .init(
-                    storageKey: "opaque.example.logging.previous-session",
-                    defaultSelection: mainSelection
-                )
-            )
+            snapshotStorageDescriptors: .standard
         )
         logger = logging.logger(
             category: "startup",

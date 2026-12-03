@@ -850,7 +850,8 @@ For descriptor-first upgrades and startup ordering, read the
 - Mutation or workflow event tracing
 - Shared app logger setup that still owns its policy/subsystem decisions locally
 - JSONL export for machine-assisted analysis
-- Optional last-session snapshot inspection when the app provides a storage key
+- Optional last-session snapshot inspection with `snapshotStorageDescriptors: .standard`
+  or the app's existing pair of storage descriptors
 
 ### Retention Rules (Normative)
 
@@ -893,13 +894,15 @@ For descriptor-first upgrades and startup ordering, read the
 
 ## Universal links on a shared host
 
-Set `webLinkPolicy: .strict` in `MHDeepLinkConfiguration` for new apps.
+For new apps, use `MHDeepLinkConfiguration.strict(customScheme:universalLinkHost:universalLinkPathPrefix:additionalUniversalLinkHosts:preferredTransport:)`.
+Supply the sharing host once. The codec accepts it and any explicitly listed
+incoming aliases, and prefers to share a universal link on the canonical host.
 Scheme and host are case-insensitive. Only HTTPS is accepted, with an allowed
 host, no credentials or explicit port, and an exact case-sensitive first path
 segment when a prefix is configured. Route descriptors own the remaining path
-and query, including identifiers. Custom schemes are unchanged. Existing
-initializers default to the compatible parser (HTTP and optional prefix);
-opt in only after checking previously shared URLs.
+and query, including identifiers. The initializer without a web policy keeps
+the compatible parser (HTTP and optional prefix). Check previously shared
+URLs before switching a shipped app to strict parsing.
 
 Strict universal-link generation also requires an allowed sharing host and a
 path that round-trips to the supplied segments. For example, a single resource

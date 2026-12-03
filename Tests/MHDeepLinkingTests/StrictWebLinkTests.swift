@@ -7,14 +7,21 @@ struct StrictWebLinkTests {
         let deepLinkDescriptor: MHDeepLinkDescriptor
     }
 
-    private let codec = MHDeepLinkCodec<Route>(configuration: .init(
+    private let codec = MHDeepLinkCodec<Route>(configuration: .strict(
         customScheme: "journal",
-        preferredUniversalLinkHost: "example.org",
-        allowedUniversalLinkHosts: ["example.org"],
+        universalLinkHost: "example.org",
         universalLinkPathPrefix: "Journal",
-        preferredTransport: .universalLink,
-        webLinkPolicy: .strict
+        additionalUniversalLinkHosts: ["old.example.org"]
     ))
+
+    @Test
+    func sharesTheCanonicalHostAfterOpeningAnAlias() throws {
+        let oldURL = try #require(URL(string: "https://old.example.org/Journal/item"))
+        let route = try #require(codec.parse(oldURL))
+        let sharedURL = try #require(codec.preferredURL(for: route))
+        #expect(sharedURL.absoluteString == "https://example.org/Journal/item")
+        #expect(codec.parse(sharedURL)?.deepLinkDescriptor == route.deepLinkDescriptor)
+    }
 
     @Test(arguments: [
         "http://example.org/Journal/item",

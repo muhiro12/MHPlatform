@@ -77,10 +77,13 @@ succeed before a step is reported as complete. Custom steps should use the
 result-returning store APIs because convenience Codable reads return `nil`
 for missing or undecodable data.
 
-Logging uses `MHLogSnapshotStorageDescriptors` with explicit `current` and
-`previous` descriptors. Preserve the actual historical keys when retaining their
-contents; the package does not append suffixes. Use the explicit migration helper below to convert an older single-slot
-snapshot before logging starts.
+For a new, app-local logging history, pass `snapshotStorageDescriptors: .standard`
+to the logging bootstrap. This opts into two stable keys in standard defaults.
+Include both `MHLogSnapshotStorageDescriptors.standard.current` and
+`.previous` in any cleanup registry for that domain. Omitting the descriptors
+keeps snapshots in memory. For existing keys, multiple histories, or a shared
+suite, supply the explicit pair. Switching to the standard pair does not move
+saved snapshots. To convert an older single-slot snapshot, migrate before logging starts.
 
 ## Migrate Legacy Logging Snapshots
 

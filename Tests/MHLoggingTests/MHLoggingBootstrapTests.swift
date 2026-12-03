@@ -201,9 +201,13 @@ private extension MHLoggingBootstrapTests {
         }
 
         let snapshotStore = MHPreferenceStore(userDefaults: userDefaults)
-        let snapshotStorageDescriptors = makeSnapshotStorageDescriptors(
-            baseStorageKey: "opaque.bootstrap.promote"
-        )
+        let snapshotStorageDescriptors = MHLogSnapshotStorageDescriptors.standard
+        #expect(snapshotStorageDescriptors.current == .init(
+            storageKey: "mh.logging.currentSession", defaultSelection: .standard
+        ))
+        #expect(snapshotStorageDescriptors.previous == .init(
+            storageKey: "mh.logging.previousSession", defaultSelection: .standard
+        ))
         let firstBootstrap = makeBootstrap(
             snapshotStorageDescriptors: snapshotStorageDescriptors,
             snapshotStore: snapshotStore,

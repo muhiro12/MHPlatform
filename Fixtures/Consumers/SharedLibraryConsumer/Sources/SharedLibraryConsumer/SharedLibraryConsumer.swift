@@ -43,13 +43,11 @@ enum SharedLibraryConsumer {
 
     static func makeCodec() -> MHDeepLinkCodec<Route> {
         .init(
-            configuration: .init(
+            configuration: .strict(
                 customScheme: Constants.customScheme,
-                preferredUniversalLinkHost: Constants.host,
-                allowedUniversalLinkHosts: [Constants.host],
+                universalLinkHost: Constants.host,
                 universalLinkPathPrefix: Constants.universalLinkPrefix,
-                preferredTransport: .customScheme,
-                webLinkPolicy: .strict
+                preferredTransport: .customScheme
             )
         )
     }

@@ -140,12 +140,25 @@ They are not part of the minimum runtime/bootstrap baseline.
 4. Keep App Intent, widget, watch, and extension adapters thin over app-owned
    shared APIs and core-safe MHPlatform primitives.
 
-When a capability leaves a name or URL to the host, define it once where all
-of the app's callers can use it. For example, a Settings toggle and its App
-Intent can share one `MHPreferences` descriptor, including its storage key and
-default. Changing a published key requires a plan for previously saved values.
-When adopting the [suggested naming convention](consumer-boundaries.md#suggested-export-filenames)
-for data exports, use the shared stem and apply the format's extension once.
+## Choosing keys, URLs and identifiers
+
+Prefer a package default for names used only by package machinery. When two
+inputs describe the same fact, derive them from one value. Keep externally
+registered identities and product choices with the app that can verify them.
+
+| Capability | Package convention | App decision |
+| --- | --- | --- |
+| [Universal links](integration-contracts.md#universal-links-on-a-shared-host) | The strict configuration accepts the canonical sharing host automatically. | Supply the registered scheme, host, path prefix, route grammar and any aliases backed by the deployment. |
+| [Logging snapshots](preference-migration.md#preserve-the-persisted-contract) | The standard pair names both slots for one app-local history. | Opt into retention, choose appropriate logged content, and preserve existing slots on upgrade. |
+| Feature preferences | Use one typed descriptor for every reader and writer of a setting, including App Intents. | Choose the value's meaning, fallback and domain. Use a stable key such as `notifications.enabled` for a new setting. Include it in the domain's cleanup inventory when applicable. |
+| Pending links and preference migrations | A pending-link slot holds one consumable URL. A migration-state slot tracks completed step IDs. | Share a slot only among callers that intentionally share that pending link or that migration history. Use distinct keys for independent slots in the same domain. |
+| Notification routes and requests | The payload codec supplies reserved routing keys by default. | Choose stable category, action and request IDs. Use an exact ID or a feature-specific prefix with a delimiter when pruning pending requests. |
+| [Remote updates](remote-update.md) | The App Store controller derives its evidence path under Application Support from the app identity and storefront. | Supply the configuration endpoint and App Store ID. Use a separate storage directory when isolating environments. |
+| [Data exports](consumer-boundaries.md#suggested-export-filenames) | Use the suggested stem for ordinary data exports. | Supply a filename-safe app name, apply the format's extension once and let the user choose the destination. |
+
+For shipped apps, check saved values, pending notifications and previously
+shared links before adopting a new convention. Keep a published spelling or
+provide a migration or compatible reader where users depend on it.
 
 ## Out Of Scope For This Run
 

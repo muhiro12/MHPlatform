@@ -62,4 +62,22 @@ public struct MHDeepLinkConfiguration: Sendable {
         self.universalLinkPathPrefix = universalLinkPathPrefix
         self.preferredTransport = preferredTransport
     }
+
+    /// Builds strict HTTPS links to the canonical host and accepts that host plus any incoming aliases.
+    public static func strict(
+        customScheme: String,
+        universalLinkHost: String,
+        universalLinkPathPrefix: String,
+        additionalUniversalLinkHosts: Set<String> = [],
+        preferredTransport: MHDeepLinkTransport = .universalLink
+    ) -> Self {
+        .init(
+            customScheme: customScheme,
+            preferredUniversalLinkHost: universalLinkHost,
+            allowedUniversalLinkHosts: additionalUniversalLinkHosts.union([universalLinkHost]),
+            universalLinkPathPrefix: universalLinkPathPrefix,
+            preferredTransport: preferredTransport,
+            webLinkPolicy: .strict
+        )
+    }
 }
