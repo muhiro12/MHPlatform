@@ -90,6 +90,56 @@ struct MHAnnouncementFeedTests {
         #expect(try features.remoteUpdate.get().revision == 1)
     }
 
+    @Test
+    @MainActor
+    func storeUsesFetchAgeAndReevaluatesTheActiveLanguage() throws {
+        let translations = #"""
+            {"en":{"title":"News","body":"A"},"en-GB":{"title":"UK","body":"B"},
+            "ja":{"title":"更新","body":"C"}}
+        """#
+        let feed = try decode(items: [item("news", translations: translations)]).features.announcements
+        let fetchedAt = Date.now
+        let store = MHAnnouncementStore(maximumAge: 60)
+        store.receive(.init(value: feed, fetchedAt: fetchedAt))
+        func titles(_ age: TimeInterval, language: String) -> [String] {
+            let announcements = store.visibleAnnouncements(
+                installedVersion: nil,
+                at: fetchedAt.addingTimeInterval(age),
+                appLanguage: language,
+                preferredLanguages: ["ja", "en-GB"]
+            )
+            return announcements.map(\.title)
+        }
+        #expect(titles(-1, language: "ja").isEmpty)
+        #expect(titles(0, language: "ja") == ["更新"])
+        #expect(titles(59, language: "en") == ["UK"])
+        let british = store.visibleAnnouncements(
+            installedVersion: nil, at: fetchedAt, appLanguage: "en-GB", preferredLanguages: ["en-US"]
+        )
+        #expect(british.first?.title == "UK")
+        #expect(titles(60, language: "ja").isEmpty)
+        #expect(store.hasFeed)
+    }
+
+    @Test
+    @MainActor
+    func storeReplacesPublicationsIncludingEmptyOrUnavailableSections() throws {
+        let store = MHAnnouncementStore()
+        let fetchedAt = Date.distantPast
+        let feed = try decode(items: [item("news")]).features.announcements
+        #expect(store.hasFeed == false)
+        for section: MHRemoteConfigSection<MHAnnouncementFeed> in [.missing, .invalid(URLError(.badServerResponse))] {
+            store.receive(.init(value: feed, fetchedAt: fetchedAt))
+            #expect(store.visibleAnnouncements(installedVersion: nil).map(\.id) == ["news"])
+            store.receive(.init(value: section, fetchedAt: fetchedAt))
+            #expect(store.hasFeed == false)
+            #expect(store.visibleAnnouncements(installedVersion: nil).isEmpty)
+        }
+        store.receive(.init(value: try decode(items: []).features.announcements, fetchedAt: fetchedAt))
+        #expect(store.hasFeed)
+        #expect(store.visibleAnnouncements(installedVersion: nil).isEmpty)
+    }
+
     private func item(_ id: String, fields: String = "", translations: String? = nil) -> String {
         #"{"id":"\#(id)",\#(fields)"localizations":\#(translations ?? localized)}"#
     }

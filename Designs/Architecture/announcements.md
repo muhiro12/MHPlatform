@@ -73,6 +73,16 @@ A transport or envelope error yields no handoff. Apps can encode the validated
 `MHAnnouncementFeed` for offline use and decode it on the next launch. Use
 matching encoder and decoder date strategies. Apps choose the cache lifetime.
 
+For observable in-memory storage, create an `MHAnnouncementStore` on the main
+actor and pass each delivered response to `receive(_:)`. For example, use
+`MHAnnouncementStore(maximumAge: 86_400)` for one day of visibility from the
+original fetch, or omit the limit for session-only retention. A missing or
+invalid section clears the store. Pass the app language to
+`visibleAnnouncements(installedVersion:at:appLanguage:preferredLanguages:)`
+when it differs from the device language. A regional app language takes
+precedence over other regions. Visibility is evaluated on each call; a view
+that stays open across an expiry can reevaluate using a timeline.
+
 Apps that only display announcements can fetch
 `MHRemoteConfigClient.configuration(from:bundleIdentifier:features:)` with
 `MHRemoteAppFeatures.self` and select `response.value.features.announcements`.
