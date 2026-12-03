@@ -430,6 +430,13 @@ Callback-injection tests establish runtime behavior, not StoreKit UI delivery.
 
 ## MHNotificationPlans
 
+Choose a planner per notification feature. The reminder planner applies amount
+and due-date rules; the suggestion planner selects from a set of candidates.
+Apps with different selection rules can build their own
+`UNNotificationRequest` values and use `MHNotificationOrchestrator` to
+synchronize only the request identifiers they own. A recurring calendar
+notification can use the system's repeating trigger directly.
+
 ### Required Inputs
 
 - Candidate models (`MHReminderCandidate`, `MHSuggestionCandidate`)
