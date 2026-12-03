@@ -2,32 +2,9 @@
 
 ## Public Products
 
-- `MHPlatform`
-- `MHPlatformCore`
-- `MHAppRuntime`
-- `MHAppRuntimeDefaults`
-- `MHAppRuntimeAds`
-- `MHAppRuntimeLicenses`
-- `MHAnnouncements`
-- `MHRemoteConfig`
-- `MHRemoteUpdate`
-- `MHDeepLinking`
-- `MHNotificationPlans`
-- `MHNotificationPayloads`
-- `MHUserNotifications`
-- `MHNotificationDeepLinking`
-- `MHMutationFlow`
-- `MHMutationLogging`
-- `MHRouteExecution`
-- `MHPersistenceMaintenance`
-- `MHPreferences`
-- `MHPreferencesUI`
-- `MHReviewPolicy`
-- `MHReviewRequesting`
-- `MHReviewFlow`
-- `MHLogging`
-- `MHLoggingUI`
-- `MHPlatformTesting`
+See the [public product list](../../README.md#public-products) and
+[consumer matrix](consumer-boundaries.md#consumer-matrix) when selecting
+dependencies.
 
 `MHPlatform` is the full app umbrella. It re-exports `MHPlatformCore`,
 `MHAppRuntime`, optional UI bridge products, mutation shells, logging bridge,
@@ -39,27 +16,6 @@ SwiftUI/UI bridge targets or workflow shells.
 and explicit split-runtime-bundle composition.
 
 ## Public Modules
-
-- `MHAnnouncements`
-- `MHRemoteConfig`
-- `MHRemoteUpdate`
-- `MHDeepLinking`
-- `MHLogging`
-- `MHNotificationPlans`
-- `MHNotificationPayloads`
-- `MHUserNotifications`
-- `MHNotificationDeepLinking`
-- `MHRouteExecution`
-- `MHPersistenceMaintenance`
-- `MHPreferences`
-- `MHPreferencesUI`
-- `MHMutationFlow`
-- `MHMutationLogging`
-- `MHReviewPolicy`
-- `MHReviewRequesting`
-- `MHReviewFlow`
-- `MHLoggingUI`
-- `MHPlatformTesting`
 
 Consumers may either `import MHPlatform` for default app targets,
 `import MHAppRuntime` for advanced app-runtime composition,
@@ -191,6 +147,12 @@ See [In-app announcements](announcements.md).
   lifecycle entry points, presentation, and logging app-owned
 - See [remote update adoption](remote-update.md) for legacy migration and scheduled
   release operations independent of app source history
+
+### `MHFilePackage`
+
+This standalone product reads bounded manifest and asset data and builds
+directory packages. The adopting app owns the file format and import decisions.
+See [native file packages](consumer-boundaries.md#native-file-packages).
 
 ### `MHDeepLinking`
 
