@@ -2,18 +2,6 @@ import MHMutationFlow
 import Testing
 
 struct MHMutationWorkflowKeyPathProjectionTests {
-    actor Recorder {
-        private var values = [String]()
-
-        func record(_ value: String) {
-            values.append(value)
-        }
-
-        func allValues() -> [String] {
-            values
-        }
-    }
-
     private struct WrappedValue: Sendable {
         let value: String
         let followUp: FollowUp
@@ -30,7 +18,7 @@ struct MHMutationWorkflowKeyPathProjectionTests {
 
     @Test
     func runThrowing_projects_adapter_input_from_key_path_and_returns_full_value() async throws {
-        let recorder = Recorder()
+        let recorder = MutationAdapterFixtures.StepRecorder()
         let adapter = Self.followUpAdapter(recorder: recorder)
 
         let result = try await MHMutationWorkflow.runThrowing(
@@ -54,7 +42,7 @@ struct MHMutationWorkflowKeyPathProjectionTests {
         #expect(result.value == "saved")
         #expect(result.followUp.reloadWidgets)
         #expect(result.followUp.synchronizeNotifications)
-        #expect(await recorder.allValues() == [
+        #expect(await recorder.values == [
             "reloadWidgets",
             "synchronizeNotifications"
         ])
@@ -62,7 +50,7 @@ struct MHMutationWorkflowKeyPathProjectionTests {
 
     @Test
     func runThrowing_projects_key_path_adapter_input_and_result_value() async throws {
-        let recorder = Recorder()
+        let recorder = MutationAdapterFixtures.StepRecorder()
         let adapter = Self.followUpAdapter(recorder: recorder)
 
         let result = try await MHMutationWorkflow.runThrowing(
@@ -84,7 +72,7 @@ struct MHMutationWorkflowKeyPathProjectionTests {
         )
 
         #expect(result == "saved")
-        #expect(await recorder.allValues() == [
+        #expect(await recorder.values == [
             "reloadWidgets",
             "synchronizeNotifications"
         ])
@@ -92,7 +80,7 @@ struct MHMutationWorkflowKeyPathProjectionTests {
 
     @Test
     func runThrowing_projects_value_and_follow_up_from_operation_carrier() async throws {
-        let recorder = Recorder()
+        let recorder = MutationAdapterFixtures.StepRecorder()
         let adapter = Self.followUpAdapter(recorder: recorder)
 
         let result = try await MHMutationWorkflow.runThrowing(
@@ -114,7 +102,7 @@ struct MHMutationWorkflowKeyPathProjectionTests {
         )
 
         #expect(result == "saved")
-        #expect(await recorder.allValues() == [
+        #expect(await recorder.values == [
             "reloadWidgets"
         ])
     }
@@ -202,7 +190,9 @@ struct MHMutationWorkflowKeyPathProjectionTests {
 }
 
 private extension MHMutationWorkflowKeyPathProjectionTests {
-    private static func followUpAdapter(recorder: Recorder) -> MHMutationAdapter<FollowUp> {
+    private static func followUpAdapter(
+        recorder: MutationAdapterFixtures.StepRecorder
+    ) -> MHMutationAdapter<FollowUp> {
         .init { followUp in
             var steps = [MHMutationStep]()
 

@@ -2,6 +2,14 @@ import Foundation
 import MHMutationFlow
 
 enum MutationAdapterFixtures {
+    actor StepRecorder {
+        private(set) var values = [String]()
+
+        func record(_ value: String) {
+            values.append(value)
+        }
+    }
+
     actor AttemptState {
         private var value = 0
 

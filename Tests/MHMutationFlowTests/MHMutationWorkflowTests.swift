@@ -2,18 +2,6 @@ import MHMutationFlow
 import Testing
 
 struct MHMutationWorkflowTests {
-    actor Recorder {
-        private var values = [String]()
-
-        func record(_ value: String) {
-            values.append(value)
-        }
-
-        func allValues() -> [String] {
-            values
-        }
-    }
-
     private struct WrappedValue: Sendable {
         let value: String
         let followUp: FollowUp
@@ -35,7 +23,7 @@ struct MHMutationWorkflowTests {
 
     @Test
     func runThrowing_returns_value_and_runs_adapter_steps_in_order() async throws {
-        let recorder = Recorder()
+        let recorder = MutationAdapterFixtures.StepRecorder()
         let adapter = MHMutationAdapter<String>.fixed(
             [
                 .init(name: "reloadWidgets") {
@@ -58,7 +46,7 @@ struct MHMutationWorkflowTests {
         )
 
         #expect(result == "saved")
-        #expect(await recorder.allValues() == [
+        #expect(await recorder.values == [
             "reloadWidgets",
             "synchronizeNotifications"
         ])
@@ -66,7 +54,7 @@ struct MHMutationWorkflowTests {
 
     @Test
     func runThrowing_projects_closure_projection_and_return_value() async throws {
-        let recorder = Recorder()
+        let recorder = MutationAdapterFixtures.StepRecorder()
         let adapter = MHMutationAdapter<FollowUp> { followUp in
             var steps = [MHMutationStep]()
 
@@ -113,7 +101,7 @@ struct MHMutationWorkflowTests {
         )
 
         #expect(result == "saved")
-        #expect(await recorder.allValues() == [
+        #expect(await recorder.values == [
             "reloadWidgets",
             "synchronizeNotifications"
         ])
