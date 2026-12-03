@@ -55,12 +55,7 @@ public extension MHDeepLinkInbox {
         using codec: MHDeepLinkCodec<Route>,
         transport: MHDeepLinkTransport? = nil
     ) -> URL? {
-        let url = resolveURL(
-            for: route,
-            using: codec,
-            transport: transport
-        )
-        guard let url else {
+        guard let url = codec.handoffURL(for: route, transport: transport) else {
             return nil
         }
 
@@ -76,22 +71,5 @@ public extension MHDeepLinkInbox {
             return nil
         }
         return codec.parse(url)
-    }
-}
-
-private extension MHDeepLinkInbox {
-    func resolveURL<Route: MHDeepLinkRoute>(
-        for route: Route,
-        using codec: MHDeepLinkCodec<Route>,
-        transport: MHDeepLinkTransport?
-    ) -> URL? {
-        if let transport {
-            return codec.url(
-                for: route,
-                transport: transport
-            )
-        }
-
-        return codec.preferredURL(for: route)
     }
 }

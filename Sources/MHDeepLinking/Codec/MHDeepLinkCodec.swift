@@ -55,6 +55,13 @@ public struct MHDeepLinkCodec<Route: MHDeepLinkRoute>: Sendable {
         return alternateURL
     }
 
+    func handoffURL(for route: Route, transport: MHDeepLinkTransport?) -> URL? {
+        if let transport {
+            return url(for: route, transport: transport)
+        }
+        return preferredURL(for: route)
+    }
+
     /// Parses a deep-link URL into the app-defined route.
     public func parse(_ url: URL) -> Route? {
         guard let scheme = url.scheme?.lowercased() else {

@@ -43,7 +43,7 @@ struct StrictWebLinkTests {
     }
 
     @Test
-    func unlistedSharingHostFallsBackToTheConfiguredScheme() throws {
+    func unlistedSharingHostFallsBackToTheConfiguredScheme() async throws {
         let fallbackCodec = MHDeepLinkCodec<Route>(configuration: .init(
             customScheme: "journal",
             preferredUniversalLinkHost: "other.example.org",
@@ -57,6 +57,11 @@ struct StrictWebLinkTests {
         let url = try #require(fallbackCodec.preferredURL(for: route))
         #expect(url.absoluteString == "journal://item/abc")
         #expect(fallbackCodec.parse(url)?.deepLinkDescriptor == route.deepLinkDescriptor)
+
+        let inbox = MHDeepLinkInbox()
+        #expect(await inbox.ingest(route, using: fallbackCodec) == url)
+        #expect(await inbox.ingest(route, using: fallbackCodec, transport: .universalLink) == nil)
+        #expect(await inbox.consumeLatest() == url)
     }
 
     @Test
