@@ -92,7 +92,47 @@ Keep sample insertion, test controls, and entitlement overrides behind actual
 development owner and sample definitions are absent from Release builds.
 Retain operation-level target checks even in DEBUG. A hidden gesture, saved
 unlock, or runtime flag must not enable these capabilities in distributed builds.
-No new diagnostic engine, common settings UI, or entitlement bypass is needed.
+
+### When the app cannot open its store
+
+Keep normal features available without a diagnostics switch. Record a few
+release-safe startup events even when optional diagnostics are off, such as
+the build, startup stage and a known error domain and code. Exclude record
+contents, file paths and unfiltered error descriptions. `MHLoggingBootstrap`
+can retain a previous session when the host supplies `snapshotStorageDescriptors`.
+Queued events may be lost on termination. For a process crash, use Apple's
+[crash reports](https://developer.apple.com/documentation/xcode/acquiring-crash-reports-and-diagnostic-logs)
+alongside any retained events.
+
+If opening the store throws, a recovery view can offer diagnostics or retry
+without a model container. If the process terminates inside startup, a host
+that needs a recovery route can expose **Open Startup Diagnostics** in the
+app's page in iOS Settings. Use an app-owned
+[Settings bundle](https://developer.apple.com/documentation/foundation/building-a-settings-bundle-for-your-app).
+In the host's `Settings.bundle/Root.plist`, add an entry to
+`PreferenceSpecifiers` and localize its title:
+
+```xml
+<dict>
+    <key>Type</key><string>PSToggleSwitchSpecifier</string>
+    <key>Title</key><string>Open Startup Diagnostics</string>
+    <key>Key</key><string>openStartupDiagnostics</string>
+    <key>DefaultValue</key><false/>
+</dict>
+```
+
+At process startup, read `UserDefaults.standard.bool(forKey: "openStartupDiagnostics")`
+before constructing any object that opens the store, including stored-property
+initializers. If the host removes unknown preferences, register the key in its
+retained inventory. While the switch is on, construct only a store-independent
+diagnostics screen. Let the user inspect and explicitly share a small support
+report. Switching it off and relaunching restores normal startup. Opening or
+repairing the database is a separate operation.
+
+Keep everyday support actions accessible in the app. The external switch is
+useful when the user cannot reach that route. It cannot recover a crash that
+occurs before the host reads preferences. Describe distributed diagnostics and
+their access path in App Review notes when introducing them.
 
 ## Verification boundary
 
