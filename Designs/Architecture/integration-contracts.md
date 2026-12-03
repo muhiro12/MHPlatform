@@ -858,6 +858,10 @@ For descriptor-first upgrades and startup ordering, read the
 - Debug default policy keeps verbose events in memory.
 - Release default policy keeps warning/error/critical events in memory.
 - Ring buffer uses latest-wins eviction when capacity is exceeded.
+- `maximumInMemoryEvents` limits the queryable in-memory buffer. With snapshot
+  storage enabled, the current session accumulates captured events without a
+  per-session count limit. On the next process launch it becomes the previous
+  session. Choose the capture level with the expected event volume in mind.
 
 ## MHLoggingUI
 
