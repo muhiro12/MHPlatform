@@ -75,64 +75,60 @@ these sample definitions.
 
 ## Expose diagnostics without development controls
 
-When a host needs diagnostics in its distributed app, provide an ordinary
-discoverable route, such as Settings → Advanced → Debug. The app owns the route,
-wording, permitted information, and privacy filtering. Visibility is not an
-authorization boundary.
+A distributed app can show basic status directly. When users need extra detail
+across the app, use a single opt-in setting named **Diagnostic Mode**. Keep
+normal navigation available while it is on. For example, an item screen can
+show additional read-only metadata for an existing item, and the logger can
+capture more detail for subsequent events. Each app chooses the fields and
+events it can safely expose in App Store and TestFlight builds.
 
-Reuse `MHLogConsoleView` from `MHLoggingUI` for suitable logs and
-`MHRemoteUpdateController.evaluation()` for a read-only view of retained update
-evidence. The latter does not fetch, restore, save, or renew evidence; operation
-permission still comes from the operation check. The log console also supports
-export and clearing logs, so it is not a read-only or automatically redacted
-surface. Decide what can be logged and exported before exposing it.
+Record essential failures at the normal capture level even with the mode off.
+For startup failures, a stage and a known error domain and code can help without
+record contents, full paths or unfiltered error descriptions. If the app uses
+`MHLoggingBootstrap`, it can apply its chosen `captureLevel` on launch and
+when the preference changes. Check expected event volume before enabling
+[session snapshots](integration-contracts.md#retention-rules-normative).
+Sharing requires a separate user action. If exposing `MHLogConsoleView`,
+account for its capture-level picker, export and clear actions. For retained
+update evidence, `MHRemoteUpdateController.evaluation()` provides a read-only
+view without fetching, saving or renewing evidence.
 
-Keep sample insertion, test controls, and entitlement overrides behind actual
-`#if DEBUG` compilation in both the UI and their implementation. The fixture's
-development owner and sample definitions are absent from Release builds.
-Retain operation-level target checks even in DEBUG. A hidden gesture, saved
-unlock, or runtime flag must not enable these capabilities in distributed builds.
+Keep sample insertion, test controls and entitlement overrides behind
+`#if DEBUG` in both the UI and their implementation. The fixture's development
+owner and sample definitions are absent from Release builds. Keep the
+operation-level target checks in DEBUG as well.
 
-### When the app cannot open its store
+### Reach the setting when the app cannot open
 
-Keep normal features available without a diagnostics switch. Record a few
-release-safe startup events even when optional diagnostics are off, such as
-the build, startup stage and a known error domain and code. Exclude record
-contents, file paths and unfiltered error descriptions. `MHLoggingBootstrap`
-can retain a previous session when the host supplies `snapshotStorageDescriptors`.
-Queued events may be lost on termination. For a process crash, use Apple's
-[crash reports](https://developer.apple.com/documentation/xcode/acquiring-crash-reports-and-diagnostic-logs)
-alongside any retained events.
-
-If opening the store throws, a recovery view can offer diagnostics or retry
-without a model container. If the process terminates inside startup, a host
-that needs a recovery route can expose **Open Startup Diagnostics** in the
-app's page in iOS Settings. Use an app-owned
-[Settings bundle](https://developer.apple.com/documentation/foundation/building-a-settings-bundle-for-your-app).
-In the host's `Settings.bundle/Root.plist`, add an entry to
-`PreferenceSpecifiers` and localize its title:
+For an iOS host adopting the mode, put the switch on the app's page in system
+Settings so users can enable it even when launch or in-app navigation fails.
+Add the following entry to `PreferenceSpecifiers` in the host's
+[Settings bundle](https://developer.apple.com/documentation/foundation/building-a-settings-bundle-for-your-app)
+and localize its title.
 
 ```xml
 <dict>
     <key>Type</key><string>PSToggleSwitchSpecifier</string>
-    <key>Title</key><string>Open Startup Diagnostics</string>
-    <key>Key</key><string>openStartupDiagnostics</string>
+    <key>Title</key><string>Diagnostic Mode</string>
+    <key>Key</key><string>diagnostics.enabled</string>
     <key>DefaultValue</key><false/>
 </dict>
 ```
 
-At process startup, read `UserDefaults.standard.bool(forKey: "openStartupDiagnostics")`
-before constructing any object that opens the store, including stored-property
-initializers. If the host removes unknown preferences, register the key in its
-retained inventory. While the switch is on, construct only a store-independent
-diagnostics screen. Let the user inspect and explicitly share a small support
-report. Switching it off and relaunching restores normal startup. Opening or
-repairing the database is a separate operation.
+For a new setting, use `diagnostics.enabled` in standard user defaults, with a
+Boolean default of `false`. Use the same key, domain and default for the host's
+`MHBoolPreferenceDescriptor` and any in-app switch. Preserve a shipped key
+when its meaning matches. If an older switch enabled only an item detail view,
+require a new opt-in before increasing log capture for those users. Include
+the descriptor in the app's retained inventory if it cleans up unknown keys.
 
-Keep everyday support actions accessible in the app. The external switch is
-useful when the user cannot reach that route. It cannot recover a crash that
-occurs before the host reads preferences. Describe distributed diagnostics and
-their access path in App Review notes when introducing them.
+Read the preference before the startup steps it should instrument, and apply
+external changes when the app becomes active again. The switch can affect the
+next launch only after the host reads it. If the store fails to open, an
+app-owned recovery view can offer retained information without a container.
+A process that terminates before showing any UI may also lose queued events.
+Use Apple's [crash reports](https://developer.apple.com/documentation/xcode/acquiring-crash-reports-and-diagnostic-logs)
+to investigate those failures. Document the access path in App Review notes.
 
 ## Verification boundary
 
