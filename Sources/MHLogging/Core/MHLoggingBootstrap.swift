@@ -13,28 +13,35 @@ public final class MHLoggingBootstrap {
     )
 
     /// Current minimum level captured by the shared logging runtime.
+    /// Manual changes apply only to bootstraps created without a Diagnostic Mode preference.
     public var captureLevel: MHLogLevel {
-        didSet {
-            guard captureLevel != oldValue else {
+        get { appliedCaptureLevel }
+        set {
+            guard usesDiagnosticMode == false else {
                 return
             }
-
-            runtimeState.captureMinimumLevel = captureLevel
+            appliedCaptureLevel = newValue
         }
     }
 
-    /// Shared in-memory store used by debug UI and queries.
+    /// Shared in-memory store used by the diagnostics console and log queries.
     public let store: MHLogStore
 
     /// Returns whether a previous session snapshot is currently available.
     public private(set) var hasPreviousSession: Bool
 
-    /// Whether the last applied preference enabled Diagnostic Mode.
+    /// Whether the app has enabled Diagnostic Mode for this bootstrap.
     /// Manual logging always reports false, regardless of its capture level.
     public private(set) var isDiagnosticModeEnabled = false
 
     package var usesDiagnosticMode: Bool {
         diagnosticModePreference != nil
+    }
+
+    private var appliedCaptureLevel: MHLogLevel {
+        didSet {
+            runtimeState.captureMinimumLevel = appliedCaptureLevel
+        }
     }
 
     private let diagnosticModePreference: MHBoolPreferenceDescriptor?
@@ -146,7 +153,7 @@ public final class MHLoggingBootstrap {
         self.diagnosticModePreference = diagnosticModePreference
         self.preferenceStore = snapshotStore
         self.runtimeState = resolvedRuntimeState
-        self.captureLevel = resolvedCaptureLevel
+        self.appliedCaptureLevel = resolvedCaptureLevel
         self.previousSessionEvents = snapshotSeed?.previousEvents.sorted { lhs, rhs in
             lhs.timestamp < rhs.timestamp
         } ?? []
@@ -159,7 +166,7 @@ public final class MHLoggingBootstrap {
             subsystem: subsystem,
             runtimeState: resolvedRuntimeState
         )
-        refreshDiagnosticMode()
+        applySavedDiagnosticMode()
     }
 
     /// Updates the configured preference and its capture level together.
@@ -169,20 +176,7 @@ public final class MHLoggingBootstrap {
             return
         }
         preferenceStore.set(isEnabled, for: diagnosticModePreference)
-        refreshDiagnosticMode()
-    }
-
-    /// Reapplies the saved preference after a change to the underlying preference store.
-    /// Bootstraps created without a Diagnostic Mode preference retain their manual capture level.
-    public func refreshDiagnosticMode() {
-        guard let diagnosticModePreference else {
-            return
-        }
-        let isEnabled = preferenceStore.bool(for: diagnosticModePreference)
-        isDiagnosticModeEnabled = isEnabled
-        captureLevel = isEnabled
-            ? runtimeState.debugMinimumLevel
-            : runtimeState.standardMinimumLevel
+        applySavedDiagnosticMode()
     }
 
     /// Returns a logger bound to the shared runtime state and store.
@@ -294,5 +288,16 @@ private extension MHLoggingBootstrap {
         }
         sinks.append(contentsOf: additionalSinks)
         return sinks
+    }
+
+    func applySavedDiagnosticMode() {
+        guard let diagnosticModePreference else {
+            return
+        }
+        let isEnabled = preferenceStore.bool(for: diagnosticModePreference)
+        isDiagnosticModeEnabled = isEnabled
+        appliedCaptureLevel = isEnabled
+            ? runtimeState.debugMinimumLevel
+            : runtimeState.standardMinimumLevel
     }
 }

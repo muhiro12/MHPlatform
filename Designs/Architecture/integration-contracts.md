@@ -882,7 +882,7 @@ For descriptor-first upgrades and startup ordering, read the
 
 ### Intended Call Sites
 
-- In-app debug console and incident triage surfaces
+- In-app diagnostics for inspecting, copying or exporting captured events
 
 ### Boundary Rule (Normative)
 

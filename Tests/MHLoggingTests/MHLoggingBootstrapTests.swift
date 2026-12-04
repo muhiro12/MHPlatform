@@ -15,9 +15,6 @@ struct MHLoggingBootstrapTests {
             captureLevel: .warning,
             subsystem: "tests.bootstrap"
         )
-        bootstrap.refreshDiagnosticMode()
-        #expect(bootstrap.usesDiagnosticMode == false)
-        #expect(bootstrap.captureLevel == .warning)
         let logger = bootstrap.logger(
             category: "MemoryOnly",
             source: #fileID

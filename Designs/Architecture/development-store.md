@@ -94,17 +94,18 @@ let logging = MHLoggingBootstrap(diagnosticModePreference: .diagnosticMode)
 The bootstrap reads the preference at initialization. While enabled it captures
 debug and higher events. When disabled it uses the supplied policy's minimum
 level (warning with the default bootstrap). Drive the in-app switch and detail
-rows from the observable `logging.isDiagnosticModeEnabled`, and write the
+rows from the same app-owned bootstrap's `isDiagnosticModeEnabled`, and write the
 switch with `logging.setDiagnosticModeEnabled(_:)`. This updates the visible
 state and existing loggers. The OSLog sink also receives the newly captured events.
 Check that their contents are safe for release, and consider volume before enabling
 [session snapshots](integration-contracts.md#retention-rules-normative).
 
-When adopting the console, place the mode switch and a link to
+When adopting both the mode and the console, place the mode switch and a link to
 `MHLogConsoleView(logging:)` together in the app's settings. On iOS, users
 can copy the filtered events as JSONL or export them to a file to share when
-reporting a problem.
-These actions are available with the mode off as well.
+reporting a problem. Turning the mode off restores the normal capture level.
+Previously captured events remain available under the same retention policy.
+Document the in-app access path in App Review notes.
 
 For retained update evidence, `MHRemoteUpdateController.evaluation()` provides
 a read-only view without fetching, saving or renewing evidence.
@@ -121,11 +122,11 @@ its meaning matches. If an older switch enabled only an item detail view,
 require a new opt-in before increasing log capture for those users. Include
 the descriptor in the app's retained inventory if it cleans up unknown keys.
 
-The switch takes effect once the host initializes logging. If the store fails
-to open, an app-owned recovery view can offer retained information without a container.
+If the persistent store fails to open, an app-owned recovery view can offer
+retained information without a container.
 A process that terminates before showing any UI may also lose queued events.
 Use Apple's [crash reports](https://developer.apple.com/documentation/xcode/acquiring-crash-reports-and-diagnostic-logs)
-to investigate those failures. Document the access path in App Review notes.
+to investigate those failures.
 
 ## Verification boundary
 

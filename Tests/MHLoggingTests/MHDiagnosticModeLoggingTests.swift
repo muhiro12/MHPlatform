@@ -23,12 +23,16 @@ struct MHDiagnosticModeLoggingTests {
         )
         let logger = logging.logger()
         #expect(logging.isDiagnosticModeEnabled)
+        logging.captureLevel = .critical
+        #expect(logging.captureLevel == .debug)
         await logger.logImmediately(.debug, "startup")
 
-        defaults.set(false, forKey: "diagnostics.enabled")
-        logging.refreshDiagnosticMode()
+        logging.setDiagnosticModeEnabled(false)
+        #expect(preferences.bool(for: preference) == false)
         #expect(logging.isDiagnosticModeEnabled == false)
         #expect(logging.usesDiagnosticMode)
+        logging.captureLevel = .debug
+        #expect(logging.captureLevel == .notice)
         await logger.logImmediately(.debug, "omitted")
         await logger.logImmediately(.notice, "normal")
 
@@ -36,8 +40,14 @@ struct MHDiagnosticModeLoggingTests {
         #expect(preferences.bool(for: preference))
         #expect(logging.isDiagnosticModeEnabled)
         await logger.logImmediately(.debug, "resumed")
-        let messages = await logging.events(in: .current).map(\.message)
-        #expect(messages == ["startup", "normal", "resumed"])
+        logging.setDiagnosticModeEnabled(false)
+        let jsonLines = await logging.exportJSONLines(in: .current)
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let events = try jsonLines.split(whereSeparator: \.isNewline).map { line in
+            try decoder.decode(MHLogEvent.self, from: Data(line.utf8))
+        }
+        #expect(events.map(\.message) == ["startup", "normal", "resumed"])
     }
 
     @Test
@@ -52,13 +62,12 @@ struct MHDiagnosticModeLoggingTests {
         logging.setDiagnosticModeEnabled(false)
         #expect(preferences.bool(for: .diagnosticMode))
         #expect(logging.isDiagnosticModeEnabled == false)
-        logging.refreshDiagnosticMode()
+        #expect(logging.usesDiagnosticMode == false)
         let logger = logging.logger()
         await logger.logImmediately(.debug, "omitted")
         await logger.logImmediately(.notice, "normal")
 
         logging.captureLevel = .info
-        logging.refreshDiagnosticMode()
         await logger.logImmediately(.info, "manual")
         let messages = await logging.events(in: .current).map(\.message)
         #expect(messages == ["normal", "manual"])
