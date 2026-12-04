@@ -84,13 +84,24 @@ events it can safely expose in App Store and TestFlight builds.
 
 Record essential failures at the normal capture level even with the mode off.
 For startup failures, a stage and a known error domain and code can help without
-record contents, full paths or unfiltered error descriptions. If the app uses
-`MHLoggingBootstrap`, it can apply its chosen `captureLevel` on launch and
-when the preference changes. Check expected event volume before enabling
+record contents, full paths or unfiltered error descriptions. Opt in when
+constructing the logging bootstrap, before startup work begins.
+
+```swift
+let logging = MHLoggingBootstrap(diagnosticModePreference: .diagnosticMode)
+```
+
+The bootstrap reads the preference at initialization. While enabled it captures
+debug and higher events. When disabled it uses the supplied policy's minimum
+level (warning with the default bootstrap). Call `logging.refreshDiagnosticMode()`
+after an in-app toggle or when returning from system Settings. Existing loggers
+pick up the change. The OSLog sink also receives the newly captured events.
+Check that their contents are safe for release, and consider volume before enabling
 [session snapshots](integration-contracts.md#retention-rules-normative).
-Sharing requires a separate user action. If exposing `MHLogConsoleView`,
-account for its capture-level picker, export and clear actions. For retained
-update evidence, `MHRemoteUpdateController.evaluation()` provides a read-only
+
+Sharing requires a separate user action. `MHLogConsoleView(logging:)` leaves
+capture-level selection to the mode and still offers filtering, export and
+clear actions. For retained update evidence, `MHRemoteUpdateController.evaluation()` provides a read-only
 view without fetching, saving or renewing evidence.
 
 Keep sample insertion, test controls and entitlement overrides behind
@@ -116,16 +127,14 @@ and localize its title.
 ```
 
 For a new setting, use `diagnostics.enabled` in standard user defaults, with a
-Boolean default of `false`. Use the same key, domain and default for the host's
-`MHBoolPreferenceDescriptor` and any in-app switch. Preserve a shipped key
-when its meaning matches. If an older switch enabled only an item detail view,
+Boolean default of `false`. Use `MHBoolPreferenceDescriptor.diagnosticMode`
+for this key in the host and any in-app switch. Preserve a shipped key when
+its meaning matches. If an older switch enabled only an item detail view,
 require a new opt-in before increasing log capture for those users. Include
 the descriptor in the app's retained inventory if it cleans up unknown keys.
 
-Read the preference before the startup steps it should instrument, and apply
-external changes when the app becomes active again. The switch can affect the
-next launch only after the host reads it. If the store fails to open, an
-app-owned recovery view can offer retained information without a container.
+The switch takes effect once the host initializes logging. If the store fails
+to open, an app-owned recovery view can offer retained information without a container.
 A process that terminates before showing any UI may also lose queued events.
 Use Apple's [crash reports](https://developer.apple.com/documentation/xcode/acquiring-crash-reports-and-diagnostic-logs)
 to investigate those failures. Document the access path in App Review notes.

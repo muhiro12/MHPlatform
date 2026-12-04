@@ -9,7 +9,9 @@ extension MHLogConsoleView {
 
             Section("Capture") {
                 sessionScopePicker()
-                captureLevelPicker(logging: logging)
+                if logging.usesDiagnosticMode == false {
+                    captureLevelPicker(logging: logging)
+                }
                 captureSummaryText(captureLevel: captureLevel)
                 previousSessionAvailabilityText(logging: logging)
             }

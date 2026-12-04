@@ -10,11 +10,46 @@ struct MHLoggingBootstrapTests {
     }
 
     @Test
+    func diagnosticModeReadsTheSavedSettingAndUpdatesExistingLoggers() async throws {
+        let suite = "MHLoggingTests." + UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let preferences = MHPreferenceStore(userDefaults: defaults)
+        let preference = MHBoolPreferenceDescriptor.diagnosticMode
+        #expect(preference.defaultSelection == .standard)
+        #expect(preferences.bool(for: preference) == false)
+        defaults.set(true, forKey: "diagnostics.enabled")
+
+        let logging = MHLoggingBootstrap(
+            diagnosticModePreference: preference,
+            preferenceStore: preferences,
+            policy: .init(minimumLevel: .notice, maximumInMemoryEvents: 10)
+        )
+        let logger = logging.logger()
+        #expect(logging.usesDiagnosticMode)
+        await logger.logImmediately(.debug, "startup")
+
+        defaults.set(false, forKey: "diagnostics.enabled")
+        logging.refreshDiagnosticMode()
+        await logger.logImmediately(.debug, "omitted")
+        await logger.logImmediately(.notice, "normal")
+
+        preferences.set(true, for: preference)
+        logging.refreshDiagnosticMode()
+        await logger.logImmediately(.debug, "resumed")
+        let messages = await logging.events(in: .current).map(\.message)
+        #expect(messages == ["startup", "normal", "resumed"])
+    }
+
+    @Test
     func bootstrap_without_snapshot_key_stays_memory_only() async {
         let bootstrap = MHLoggingBootstrap(
             captureLevel: .warning,
             subsystem: "tests.bootstrap"
         )
+        bootstrap.refreshDiagnosticMode()
+        #expect(bootstrap.usesDiagnosticMode == false)
+        #expect(bootstrap.captureLevel == .warning)
         let logger = bootstrap.logger(
             category: "MemoryOnly",
             source: #fileID
@@ -258,7 +293,8 @@ private extension MHLoggingBootstrapTests {
             snapshotStorageDescriptors: snapshotStorageDescriptors,
             snapshotStore: snapshotStore,
             additionalSinks: [],
-            sessionIdentifier: sessionIdentifier
+            sessionIdentifier: sessionIdentifier,
+            diagnosticModePreference: nil
         )
     }
 

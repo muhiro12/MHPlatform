@@ -846,6 +846,8 @@ For descriptor-first upgrades and startup ordering, read the
 
 ### Intended Call Sites
 
+- [Diagnostic Mode](development-store.md#expose-diagnostics-without-development-controls)
+  for opt-in, preference-driven capture in distributed apps
 - App startup and lifecycle diagnostics
 - Mutation or workflow event tracing
 - Shared app logger setup that still owns its policy/subsystem decisions locally

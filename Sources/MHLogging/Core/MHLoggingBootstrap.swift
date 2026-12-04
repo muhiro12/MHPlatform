@@ -29,6 +29,12 @@ public final class MHLoggingBootstrap {
     /// Returns whether a previous session snapshot is currently available.
     public private(set) var hasPreviousSession: Bool
 
+    package var usesDiagnosticMode: Bool {
+        diagnosticModePreference != nil
+    }
+
+    private let diagnosticModePreference: MHBoolPreferenceDescriptor?
+    private let preferenceStore: MHPreferenceStore
     private let loggerFactory: MHLoggerFactory
     private let runtimeState: MHLogRuntimeState
 
@@ -69,7 +75,30 @@ public final class MHLoggingBootstrap {
             snapshotStorageDescriptors: snapshotStorageDescriptors,
             snapshotStore: snapshotStore,
             additionalSinks: additionalSinks,
-            sessionIdentifier: MHLogSessionSnapshotSink.processSessionIdentifier
+            sessionIdentifier: MHLogSessionSnapshotSink.processSessionIdentifier,
+            diagnosticModePreference: nil
+        )
+    }
+
+    /// Creates a bootstrap whose capture level follows a saved Diagnostic Mode preference.
+    /// The normal threshold comes from `policy`. Diagnostic Mode includes debug events.
+    public convenience init(
+        diagnosticModePreference: MHBoolPreferenceDescriptor,
+        preferenceStore: MHPreferenceStore = .init(),
+        policy: MHLogPolicy? = nil,
+        subsystem: String? = nil,
+        snapshotStorageDescriptors: MHLogSnapshotStorageDescriptors? = nil,
+        additionalSinks: [any MHLogSink] = []
+    ) {
+        self.init(
+            captureLevel: nil,
+            policy: policy,
+            subsystem: subsystem,
+            snapshotStorageDescriptors: snapshotStorageDescriptors,
+            snapshotStore: preferenceStore,
+            additionalSinks: additionalSinks,
+            sessionIdentifier: MHLogSessionSnapshotSink.processSessionIdentifier,
+            diagnosticModePreference: diagnosticModePreference
         )
     }
 
@@ -80,13 +109,11 @@ public final class MHLoggingBootstrap {
         snapshotStorageDescriptors: MHLogSnapshotStorageDescriptors?,
         snapshotStore: MHPreferenceStore,
         additionalSinks: [any MHLogSink],
-        sessionIdentifier: UUID
+        sessionIdentifier: UUID,
+        diagnosticModePreference: MHBoolPreferenceDescriptor?
     ) {
         let resolvedPolicy = policy ?? Self.defaultPolicy
-        let resolvedCaptureLevel = Self.resolveCaptureLevel(
-            captureLevel,
-            policy: resolvedPolicy
-        )
+        let resolvedCaptureLevel = captureLevel ?? resolvedPolicy.minimumLevel
         let resolvedRuntimeState = Self.makeRuntimeState(
             captureLevel: resolvedCaptureLevel,
             policy: resolvedPolicy
@@ -112,6 +139,8 @@ public final class MHLoggingBootstrap {
             initialEvents: snapshotSeed?.currentEvents ?? []
         )
 
+        self.diagnosticModePreference = diagnosticModePreference
+        self.preferenceStore = snapshotStore
         self.runtimeState = resolvedRuntimeState
         self.captureLevel = resolvedCaptureLevel
         self.previousSessionEvents = snapshotSeed?.previousEvents.sorted { lhs, rhs in
@@ -126,6 +155,18 @@ public final class MHLoggingBootstrap {
             subsystem: subsystem,
             runtimeState: resolvedRuntimeState
         )
+        refreshDiagnosticMode()
+    }
+
+    /// Reapplies the saved preference after an in-app change or return from system Settings.
+    /// Bootstraps created without a Diagnostic Mode preference retain their manual capture level.
+    public func refreshDiagnosticMode() {
+        guard let diagnosticModePreference else {
+            return
+        }
+        captureLevel = preferenceStore.bool(for: diagnosticModePreference)
+            ? runtimeState.debugMinimumLevel
+            : runtimeState.standardMinimumLevel
     }
 
     /// Returns a logger bound to the shared runtime state and store.
@@ -184,14 +225,6 @@ public final class MHLoggingBootstrap {
 }
 
 private extension MHLoggingBootstrap {
-    static func resolveCaptureLevel(
-        _ captureLevel: MHLogLevel?,
-        policy: MHLogPolicy
-    ) -> MHLogLevel {
-        captureLevel
-            ?? policy.minimumLevel
-    }
-
     static func makeRuntimeState(
         captureLevel: MHLogLevel,
         policy: MHLogPolicy

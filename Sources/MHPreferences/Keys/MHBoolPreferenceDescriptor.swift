@@ -3,6 +3,12 @@ public struct MHBoolPreferenceDescriptor: Hashable, MHPreferenceDescriptorProtoc
     /// The value type associated with this descriptor.
     public typealias Value = Bool
 
+    /// Opt-in Diagnostic Mode shared by the host app and its system Settings entry.
+    public static let diagnosticMode = Self(
+        storageKey: "diagnostics.enabled",
+        defaultSelection: .standard
+    )
+
     /// Persistent storage key name used by `UserDefaults`.
     public let storageKey: String
 
