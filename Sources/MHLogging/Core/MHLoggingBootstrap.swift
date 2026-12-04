@@ -29,6 +29,10 @@ public final class MHLoggingBootstrap {
     /// Returns whether a previous session snapshot is currently available.
     public private(set) var hasPreviousSession: Bool
 
+    /// Whether the last applied preference enabled Diagnostic Mode.
+    /// Manual logging always reports false, regardless of its capture level.
+    public private(set) var isDiagnosticModeEnabled = false
+
     package var usesDiagnosticMode: Bool {
         diagnosticModePreference != nil
     }
@@ -158,13 +162,25 @@ public final class MHLoggingBootstrap {
         refreshDiagnosticMode()
     }
 
+    /// Updates the configured preference and its capture level together.
+    /// Manual logging has no Diagnostic Mode preference to write.
+    public func setDiagnosticModeEnabled(_ isEnabled: Bool) {
+        guard let diagnosticModePreference else {
+            return
+        }
+        preferenceStore.set(isEnabled, for: diagnosticModePreference)
+        refreshDiagnosticMode()
+    }
+
     /// Reapplies the saved preference after an in-app change or return from system Settings.
     /// Bootstraps created without a Diagnostic Mode preference retain their manual capture level.
     public func refreshDiagnosticMode() {
         guard let diagnosticModePreference else {
             return
         }
-        captureLevel = preferenceStore.bool(for: diagnosticModePreference)
+        let isEnabled = preferenceStore.bool(for: diagnosticModePreference)
+        isDiagnosticModeEnabled = isEnabled
+        captureLevel = isEnabled
             ? runtimeState.debugMinimumLevel
             : runtimeState.standardMinimumLevel
     }

@@ -3,33 +3,13 @@ import SwiftUI
 
 struct LoggingDemoView: View {
     private enum Constants {
-        static let subsystem = "MHPlatformExample"
         static let category = "LoggingDemo"
         static let batchCount = 5
-        static let defaultSelection: MHUserDefaultsSelection = .standard
-        static let snapshotStorageDescriptors = MHLogSnapshotStorageDescriptors(
-            current: .init(
-                storageKey: "mhplatform-example.logging.current-session",
-                defaultSelection: defaultSelection
-            ),
-            previous: .init(
-                storageKey: "mhplatform-example.logging.previous-session",
-                defaultSelection: defaultSelection
-            )
-        )
     }
 
-    @AppStorage(MHBoolPreferenceDescriptor.diagnosticMode)
-    private var isDiagnosticModeEnabled
+    @Environment(MHLoggingBootstrap.self)
+    private var logging
 
-    @Environment(\.scenePhase)
-    private var scenePhase
-
-    @State private var logging = MHLoggingBootstrap(
-        diagnosticModePreference: .diagnosticMode,
-        subsystem: Constants.subsystem,
-        snapshotStorageDescriptors: Constants.snapshotStorageDescriptors
-    )
     @State private var status = "Open the diagnostics console or emit sample events."
 
     var body: some View {
@@ -41,25 +21,23 @@ struct LoggingDemoView: View {
             }
             .navigationTitle("MHLogging")
         }
-        .onChange(of: isDiagnosticModeEnabled) {
-            logging.refreshDiagnosticMode()
-        }
-        .onChange(of: scenePhase) {
-            if scenePhase == .active {
-                logging.refreshDiagnosticMode()
-            }
-        }
     }
 
     private func diagnosticsSection() -> some View {
         Section("Diagnostics") {
-            Toggle("Diagnostic Mode", isOn: $isDiagnosticModeEnabled)
+            Toggle(
+                "Diagnostic Mode",
+                isOn: Binding(
+                    get: { logging.isDiagnosticModeEnabled },
+                    set: { logging.setDiagnosticModeEnabled($0) }
+                )
+            )
             LabeledContent(
                 "Capture Level",
                 value: logging.captureLevel.name.uppercased()
             )
-            if isDiagnosticModeEnabled {
-                LabeledContent("Log Subsystem", value: Constants.subsystem)
+            if logging.isDiagnosticModeEnabled {
+                LabeledContent("Log Subsystem", value: logging.logger().subsystem)
             }
             NavigationLink("Open Diagnostics Console") {
                 MHLogConsoleView(logging: logging)

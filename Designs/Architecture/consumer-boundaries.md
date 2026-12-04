@@ -112,8 +112,8 @@ See [In-app announcements](announcements.md).
 | Desired behavior | What the host adopts |
 | --- | --- |
 | Logging alone | Use `MHLoggingBootstrap()` from `MHLogging`. The host can set the capture level manually even when a Diagnostic Mode preference exists. |
-| Extra item or status details alone | Read `MHBoolPreferenceDescriptor.diagnosticMode` with `MHPreferences`. A SwiftUI host can bind it with `MHPreferencesUI` and conditionally show its own fields. |
-| Detailed logging with the mode | Pass `diagnosticModePreference: .diagnosticMode` to the bootstrap. Reapply the preference on changes. Each host independently decides which other fields to show. |
+| Extra item or status details alone | Read `MHBoolPreferenceDescriptor.diagnosticMode` with `MHPreferences`. Refresh the displayed preference from its store on foreground entry if system Settings can change it. |
+| Detailed logging with the mode | Pass `diagnosticModePreference: .diagnosticMode` to the bootstrap. Use its observable mode for any extra fields and refresh it on foreground entry. |
 | An in-app log viewer | Present `MHLogConsoleView(logging:)` from `MHLoggingUI` with either bootstrap. This console includes history management and, on supported platforms, sharing. Apps that only need selected status fields can present them directly. |
 
 For a new iOS app adopting the mode, use the system Settings switch and show

@@ -93,9 +93,12 @@ let logging = MHLoggingBootstrap(diagnosticModePreference: .diagnosticMode)
 
 The bootstrap reads the preference at initialization. While enabled it captures
 debug and higher events. When disabled it uses the supplied policy's minimum
-level (warning with the default bootstrap). Call `logging.refreshDiagnosticMode()`
-after an in-app toggle or when returning from system Settings. Existing loggers
-pick up the change. The OSLog sink also receives the newly captured events.
+level (warning with the default bootstrap). Drive the in-app switch and detail
+rows from the observable `logging.isDiagnosticModeEnabled`, and write the
+switch with `logging.setDiagnosticModeEnabled(_:)`. Have each scene root
+call `logging.refreshDiagnosticMode()` when it becomes active, including when
+the user left a detail screen open. This updates the visible state and existing
+loggers. The OSLog sink also receives the newly captured events.
 Check that their contents are safe for release, and consider volume before enabling
 [session snapshots](integration-contracts.md#retention-rules-normative).
 
