@@ -172,7 +172,7 @@ public final class MHLoggingBootstrap {
         refreshDiagnosticMode()
     }
 
-    /// Reapplies the saved preference after an in-app change or return from system Settings.
+    /// Reapplies the saved preference after a change to the underlying preference store.
     /// Bootstraps created without a Diagnostic Mode preference retain their manual capture level.
     public func refreshDiagnosticMode() {
         guard let diagnosticModePreference else {

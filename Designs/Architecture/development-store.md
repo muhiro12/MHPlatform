@@ -95,43 +95,28 @@ The bootstrap reads the preference at initialization. While enabled it captures
 debug and higher events. When disabled it uses the supplied policy's minimum
 level (warning with the default bootstrap). Drive the in-app switch and detail
 rows from the observable `logging.isDiagnosticModeEnabled`, and write the
-switch with `logging.setDiagnosticModeEnabled(_:)`. Have each scene root
-call `logging.refreshDiagnosticMode()` when it becomes active, including when
-the user left a detail screen open. This updates the visible state and existing
-loggers. The OSLog sink also receives the newly captured events.
+switch with `logging.setDiagnosticModeEnabled(_:)`. This updates the visible
+state and existing loggers. The OSLog sink also receives the newly captured events.
 Check that their contents are safe for release, and consider volume before enabling
 [session snapshots](integration-contracts.md#retention-rules-normative).
 
-Sharing requires a separate user action. `MHLogConsoleView(logging:)` leaves
-capture-level selection to the mode and still offers filtering, export and
-clear actions. For retained update evidence, `MHRemoteUpdateController.evaluation()` provides a read-only
-view without fetching, saving or renewing evidence.
+When adopting the console, place the mode switch and a link to
+`MHLogConsoleView(logging:)` together in the app's settings. On iOS, users
+can copy the filtered events as JSONL or export them to a file to share when
+reporting a problem.
+These actions are available with the mode off as well.
+
+For retained update evidence, `MHRemoteUpdateController.evaluation()` provides
+a read-only view without fetching, saving or renewing evidence.
 
 Keep sample insertion, test controls and entitlement overrides behind
 `#if DEBUG` in both the UI and their implementation. The fixture's development
 owner and sample definitions are absent from Release builds. Keep the
 operation-level target checks in DEBUG as well.
 
-### Reach the setting when the app cannot open
-
-For an iOS host adopting the mode, put the switch on the app's page in system
-Settings so users can enable it even when launch or in-app navigation fails.
-Add the following entry to `PreferenceSpecifiers` in the host's
-[Settings bundle](https://developer.apple.com/documentation/foundation/building-a-settings-bundle-for-your-app)
-and localize its title.
-
-```xml
-<dict>
-    <key>Type</key><string>PSToggleSwitchSpecifier</string>
-    <key>Title</key><string>Diagnostic Mode</string>
-    <key>Key</key><string>diagnostics.enabled</string>
-    <key>DefaultValue</key><false/>
-</dict>
-```
-
 For a new setting, use `diagnostics.enabled` in standard user defaults, with a
 Boolean default of `false`. Use `MHBoolPreferenceDescriptor.diagnosticMode`
-for this key in the host and any in-app switch. Preserve a shipped key when
+for the in-app switch. Preserve a shipped key when
 its meaning matches. If an older switch enabled only an item detail view,
 require a new opt-in before increasing log capture for those users. Include
 the descriptor in the app's retained inventory if it cleans up unknown keys.

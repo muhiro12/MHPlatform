@@ -7,22 +7,7 @@ struct ContentView: View {
         static let macMinimumHeight = 640.0
     }
 
-    @Environment(\.scenePhase)
-    private var scenePhase
-
-    @Environment(MHLoggingBootstrap.self)
-    private var logging
-
     var body: some View {
-        content
-            .onChange(of: scenePhase) {
-                if scenePhase == .active {
-                    logging.refreshDiagnosticMode()
-                }
-            }
-    }
-
-    @ViewBuilder private var content: some View {
         #if os(macOS)
         tabs
             .frame(
