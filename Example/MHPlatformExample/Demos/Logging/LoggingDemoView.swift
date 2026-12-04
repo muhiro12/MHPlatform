@@ -19,7 +19,14 @@ struct LoggingDemoView: View {
         )
     }
 
+    @AppStorage(MHBoolPreferenceDescriptor.diagnosticMode)
+    private var isDiagnosticModeEnabled
+
+    @Environment(\.scenePhase)
+    private var scenePhase
+
     @State private var logging = MHLoggingBootstrap(
+        diagnosticModePreference: .diagnosticMode,
         subsystem: Constants.subsystem,
         snapshotStorageDescriptors: Constants.snapshotStorageDescriptors
     )
@@ -33,31 +40,30 @@ struct LoggingDemoView: View {
                 statusSection()
             }
             .navigationTitle("MHLogging")
-            .task {
-                await MainActor.run {
-                    status = "Capture level: \(logging.captureLevel.name.uppercased())"
-                }
+        }
+        .onChange(of: isDiagnosticModeEnabled) {
+            logging.refreshDiagnosticMode()
+        }
+        .onChange(of: scenePhase) {
+            if scenePhase == .active {
+                logging.refreshDiagnosticMode()
             }
         }
     }
 
     private func diagnosticsSection() -> some View {
-        @Bindable var logging = logging
-
-        return Section("Diagnostics") {
+        Section("Diagnostics") {
+            Toggle("Diagnostic Mode", isOn: $isDiagnosticModeEnabled)
             LabeledContent(
                 "Capture Level",
                 value: logging.captureLevel.name.uppercased()
             )
+            if isDiagnosticModeEnabled {
+                LabeledContent("Log Subsystem", value: Constants.subsystem)
+            }
             NavigationLink("Open Diagnostics Console") {
                 MHLogConsoleView(logging: logging)
             }
-            Text(
-                "The console can change capture level, inspect current and previous sessions, "
-                    + "copy JSONL, export, and clear saved snapshots."
-            )
-            .foregroundStyle(.secondary)
-            .font(.caption)
         }
     }
 
@@ -68,6 +74,7 @@ struct LoggingDemoView: View {
                     await emitInfoEvent()
                 }
             }
+            .disabled(logging.captureLevel > .info)
             Button("Emit Warning") {
                 Task {
                     await emitWarningEvent()
@@ -83,6 +90,7 @@ struct LoggingDemoView: View {
                     await emitBatchEvents()
                 }
             }
+            .disabled(logging.captureLevel > .notice)
         }
     }
 

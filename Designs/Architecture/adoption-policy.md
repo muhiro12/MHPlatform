@@ -7,6 +7,13 @@ compatibility shells inside MHPlatform.
 
 ## Consumer Rules
 
+Choose a product for the capabilities a target needs. Within that product,
+select behaviors at their point of use. For example, a host can use the export
+filename convention with its existing file format, choose a planner per
+notification feature, or add announcement handling to an update refresh.
+The [Diagnostic Mode combinations](consumer-boundaries.md#select-a-diagnostic-mode-experience)
+show how the same choice applies to settings, capture and UI.
+
 - App composition targets that want the full platform surface may adopt
   `MHPlatform`.
 - App targets that want a narrower runtime/bootstrap foundation may adopt
@@ -56,7 +63,8 @@ If a shared package only imports core-safe APIs such as:
 - `MHPersistenceMaintenance`
 - `MHLogging`
 
-it should adopt `MHPlatformCore`.
+it can depend directly on the product it uses. Choose `MHPlatformCore` when
+the target benefits from several of its exported modules together.
 
 Do not keep the full `MHPlatform` umbrella in a shared library only because an
 app target happens to use it elsewhere.
