@@ -75,6 +75,20 @@ code-built native ad views. SDK initialization completes before the adapter
 creates an ad request. 1.14.0 itself adds no consent orchestration; see
 [Consent-managed Ads](#consent-managed-ads) for the opt-in lifecycle.
 
+## Bundled promotions
+
+Add the optional `MHHouseAds` product to an app target. Supply the app's
+`MHAppRuntime` in the SwiftUI environment. Pass localized copy, SF Symbols,
+links and the saved entitlement to `MHHouseAdView`. See the
+[split runtime example](Fixtures/Consumers/SplitRuntimeConsumer/Sources/SplitRuntimeConsumer/SplitRuntimeConsumer.swift).
+A placement picks one offer for its view identity. Empty lists, unresolved
+purchases and active subscriptions produce no content. The host decides
+where to place it and whether a network ad is eligible instead.
+
+The view uses only the MHDesign product of the MHUI package. It does not
+require an ad unit, load a network ad, measure impressions or record taps.
+Opening or sharing a link and reporting an ad are explicit user actions.
+
 ## Consent-managed Ads
 
 Set `adsConsent` to let the runtime run Google's User Messaging Platform before
@@ -233,6 +247,7 @@ Granular core-safe products, optional UI bridges, and optional shells:
 - `MHFilePackage` (directory-package transport and suggested export filenames)
 - `MHLogging`
 - `MHLoggingUI`
+- `MHHouseAds` (optional local promotion views for app targets)
 - `MHNotificationPlans`
 - `MHNotificationPayloads`
 - `MHNotificationDeepLinking`

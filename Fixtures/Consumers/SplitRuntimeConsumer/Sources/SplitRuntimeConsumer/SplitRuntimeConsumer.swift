@@ -2,6 +2,7 @@ import MHAppRuntime
 import MHAppRuntimeAds
 import MHAppRuntimeDefaults
 import MHAppRuntimeLicenses
+import MHHouseAds
 import SwiftUI
 
 enum SplitRuntimeConsumer {
@@ -44,6 +45,25 @@ enum SplitRuntimeConsumer {
                     }
                 ]
             )
+        )
+    }
+
+    @MainActor
+    static func placement(destination: URL, reportURL: URL, subscribed: Bool) -> some View {
+        MHHouseAdView(
+            ads: [
+                .init(
+                    name: "Reader",
+                    systemImage: "book",
+                    message: "Keep your reading list handy.",
+                    actionTitle: "Open",
+                    action: .open(destination)
+                )
+            ],
+            hasSavedSubscription: subscribed,
+            disclosure: "Ad",
+            reportTitle: "Report this ad",
+            reportURL: reportURL
         )
     }
 

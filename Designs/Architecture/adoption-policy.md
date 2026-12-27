@@ -44,7 +44,7 @@ Advanced composition surfaces that should not be the default onboarding path:
   `MHNotificationPayloads`, `MHRouteExecution`, `MHPersistenceMaintenance`,
   `MHPreferences`
 - surface adapter modules: `MHUserNotifications`, `MHNotificationDeepLinking`
-- optional UI bridges: `MHPreferencesUI`, `MHLoggingUI`
+- optional UI bridges: `MHPreferencesUI`, `MHLoggingUI`, `MHHouseAds`
 - opt-in workflow shells: `MHMutationFlow`, `MHMutationLogging`,
   `MHReviewPolicy`, `MHReviewRequesting`, `MHReviewFlow`
 

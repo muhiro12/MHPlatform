@@ -20,6 +20,7 @@ let kPackage = Package(
         .target(
             name: "SplitRuntimeConsumer",
             dependencies: [
+                .product(name: "MHHouseAds", package: "MHPlatform"),
                 .product(
                     name: "MHAppRuntime",
                     package: "MHPlatform"

@@ -30,6 +30,10 @@ let package = Package(
             targets: ["MHAppRuntimeDefaults"]
         ),
         .library(
+            name: "MHHouseAds",
+            targets: ["MHHouseAds"]
+        ),
+        .library(
             name: "MHAppRuntimeAds",
             targets: ["MHAppRuntimeAds"]
         ),
@@ -125,6 +129,10 @@ let package = Package(
     ],
     dependencies: [
         .package(
+            url: "https://github.com/muhiro12/MHUI",
+            "2.7.0"..<"3.0.0"
+        ),
+        .package(
             url: "https://github.com/muhiro12/StoreKitWrapper",
             "1.5.0"..<"2.0.0"
         ),
@@ -198,6 +206,13 @@ let package = Package(
                     package: "StoreKitWrapper",
                     condition: .when(platforms: [.iOS, .macOS])
                 )
+            ]
+        ),
+        .target(
+            name: "MHHouseAds",
+            dependencies: [
+                "MHAppRuntime",
+                .product(name: "MHDesign", package: "MHUI")
             ]
         ),
         .target(
@@ -339,6 +354,7 @@ let package = Package(
         ),
 
         // Runtime and module behavior tests.
+        .testTarget(name: "MHHouseAdsTests", dependencies: ["MHHouseAds"]),
         .testTarget(name: "MHAnnouncementsTests", dependencies: ["MHAnnouncements"]),
         .testTarget(
             name: "MHRemoteConfigTests",

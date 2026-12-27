@@ -41,7 +41,7 @@ Advanced composition surfaces:
   `MHNotificationPayloads`, `MHRouteExecution`, `MHPersistenceMaintenance`,
   `MHPreferences`, `MHRemoteConfig`, `MHRemoteUpdate`, `MHAnnouncements`
 - surface adapter modules: `MHUserNotifications`, `MHNotificationDeepLinking`
-- optional UI bridges: `MHPreferencesUI`, `MHLoggingUI`
+- optional UI bridges: `MHPreferencesUI`, `MHLoggingUI`, `MHHouseAds`
 - opt-in workflow shells: `MHMutationFlow`, `MHMutationLogging`,
   `MHReviewPolicy`, `MHReviewRequesting`, `MHReviewFlow`
 
@@ -69,6 +69,9 @@ advanced composition around one focused concern.
   not the default onboarding path for new adopters.
 - Route, review, and mutation shells are optional. Apps adopt them only when
   that concern exists in the target.
+- `MHHouseAds` is opt-in for app views. It uses the runtime's subscription
+  status and MHDesign metrics. Keep it out of the umbrellas, shared libraries
+  and extensions. The host owns offers, placement and reporting destinations.
 - `MHPreferencesUI` and `MHLoggingUI` are optional UI bridge products. Keep
   them out of shared libraries and non-UI surface adapters unless the target
   is explicitly a UI surface.

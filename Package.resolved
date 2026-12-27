@@ -1,5 +1,5 @@
 {
-  "originHash" : "0f602e309fccd2a08fd40e2e80a7fb1818218e65340d90031114bc5a83c96c1d",
+  "originHash" : "1ab36719572d1d17858d3bf3d54f1c2368f4ed0f34c28b40ffef429b668733b5",
   "pins" : [
     {
       "identity" : "googlemobileadswrapper",
@@ -17,6 +17,15 @@
       "state" : {
         "revision" : "ee1e897acb2c8f3061fca4434cb702e8ddb7a72c",
         "version" : "2.5.0"
+      }
+    },
+    {
+      "identity" : "mhui",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/muhiro12/MHUI",
+      "state" : {
+        "revision" : "af5452a14cd3d676ad746bf14260e4a90bfca8e5",
+        "version" : "2.7.0"
       }
     },
     {
