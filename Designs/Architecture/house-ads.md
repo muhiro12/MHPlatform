@@ -1,8 +1,10 @@
 # Shared house ads
 
 Use a separate HTTPS JSON document to serve multiple apps. The host supplies
-the URL and its own positive numeric App Store ID. The catalog has no per-app
-configuration envelope or relationship to update or announcement revisions.
+the URL and its own positive numeric App Store ID. IDs must fit in an `Int64`.
+On watchOS, use `Int64` for the host ID because `Int` can be 32 bits.
+The catalog is independent of per-app configuration, update policies and
+announcement revisions.
 
 ```json
 {

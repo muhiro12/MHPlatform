@@ -8,12 +8,13 @@ public struct MHHouseAdConfiguration: Hashable, Sendable {
 
     private static let success = 200
     private let catalogURL: URL
-    private let appStoreID: Int
+    private let appStoreID: Int64
 
     /// Pass a trusted HTTPS catalog endpoint or a local file for offline testing.
-    public init(catalogURL: URL, appStoreID: Int) {
+    /// Use a positive ID representable as an Int64. On watchOS, declare large IDs as Int64.
+    public init(catalogURL: URL, appStoreID: some BinaryInteger) {
         self.catalogURL = catalogURL
-        self.appStoreID = appStoreID
+        self.appStoreID = Int64(exactly: appStoreID) ?? 0
     }
 
     @concurrent

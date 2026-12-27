@@ -14,7 +14,7 @@ struct MHHouseAdCatalog: Decodable, Sendable {
 
     struct Item: Decodable, Sendable {
         let name: String
-        let appStoreID: Int
+        let appStoreID: Int64
         let systemImage: String
         let platforms: [Platform]
         let action: Action
@@ -22,7 +22,7 @@ struct MHHouseAdCatalog: Decodable, Sendable {
         let startsAt: Date?
         let endsAt: Date?
 
-        func matches(appID: Int, platform: Platform, date: Date) -> Bool {
+        func matches(appID: Int64, platform: Platform, date: Date) -> Bool {
             let targetsHost = action == .share ? appStoreID == appID : appStoreID != appID
             return targetsHost && platforms.contains(platform)
                 && (startsAt.map { $0 <= date } ?? true)

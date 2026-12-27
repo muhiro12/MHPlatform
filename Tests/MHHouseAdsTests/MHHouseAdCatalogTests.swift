@@ -48,6 +48,41 @@ struct MHHouseAdCatalogTests {
     }
 
     @Test
+    func preservesLargeStoreIDsWhenSelectingWatchOffers() throws {
+        let data = """
+        {"schemaVersion":1,"defaultLanguage":"en","items":[
+            {"name":"Reader","appStoreID":6000000001,"systemImage":"book","platforms":["watchOS"],
+             "action":"open","localizations":{"en":"Read"}},
+            {"name":"Notes","appStoreID":6000000002,"systemImage":"note","platforms":["watchOS"],
+             "action":"share","localizations":{"en":"Share"}}
+        ]}
+        """
+        let host: Int64 = 6_000_000_002
+        let configuration = MHHouseAdConfiguration(catalogURL: .temporaryDirectory, appStoreID: host)
+        let offers = configuration.offers(
+            in: try MHHouseAdCatalog.decode(Data(data.utf8)),
+            platform: .watch,
+            at: .now,
+            locale: .init(identifier: "en"),
+            titles: ("Open", "Share")
+        )
+        guard case .open(let other) = offers.first?.action, case .share(let own) = offers.last?.action else {
+            Issue.record("Expected both watch offers")
+            return
+        }
+        #expect(other.absoluteString == "https://apps.apple.com/app/id6000000001")
+        #expect(own.absoluteString == "https://apps.apple.com/app/id6000000002")
+    }
+
+    @Test(arguments: [UInt64.zero, UInt64.max])
+    func rejectsInvalidHostBeforeReadingCatalog(_ host: UInt64) async {
+        let configuration = MHHouseAdConfiguration(catalogURL: .temporaryDirectory, appStoreID: host)
+        await #expect(throws: URLError.self) {
+            _ = try await configuration.load(session: .shared)
+        }
+    }
+
+    @Test
     func respectsScriptAndUsesDefaultLanguageForMissingTranslations() throws {
         let catalog = try MHHouseAdCatalog.decode(Data(fixture.utf8))
         let item = try #require(catalog.items.first)
