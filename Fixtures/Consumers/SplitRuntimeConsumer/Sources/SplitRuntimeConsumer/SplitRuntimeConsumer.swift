@@ -80,9 +80,10 @@ enum SplitRuntimeConsumer {
 
     @MainActor
     static func rootView<Content: View>(
+        bootstrap: MHAppRuntimeBootstrap,
         @ViewBuilder content: () -> Content
     ) -> some View {
         content()
-            .mhAppRuntimeBootstrap(makeBootstrap())
+            .mhAppRuntimeBootstrap(bootstrap)
     }
 }

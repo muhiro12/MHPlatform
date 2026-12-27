@@ -79,9 +79,9 @@ creates an ad request. 1.14.0 itself adds no consent orchestration; see
 
 Add the optional `MHHouseAds` product to an app target. Start the app's
 `MHAppRuntime` and inject it into the SwiftUI environment. The
-`mhAppRuntimeBootstrap(_:)` modifier handles both at the app root.
-Pass localized copy, SF Symbols,
-and links to `MHHouseAdView`. See the
+`mhAppRuntimeBootstrap(_:)` modifier handles both at the app root. Keep the
+bootstrap in the app so view updates reuse the same runtime.
+Pass localized copy, SF Symbols, and links to `MHHouseAdView`. See the
 [split runtime example](Fixtures/Consumers/SplitRuntimeConsumer/Sources/SplitRuntimeConsumer/SplitRuntimeConsumer.swift).
 A placement picks one offer for its view identity. Empty lists, unresolved
 purchases and active subscriptions produce no content. The host decides
