@@ -67,10 +67,22 @@ enum SplitRuntimeConsumer {
     }
 
     @MainActor
+    static func catalogPlacement(catalogURL: URL, appStoreID: Int64, reportURL: URL) -> some View {
+        MHHouseAdCatalogView(
+            configuration: .init(catalogURL: catalogURL, appStoreID: appStoreID),
+            openTitle: "View on the App Store",
+            shareTitle: "Share App Store link",
+            disclosure: "Ad",
+            reportTitle: "Report this ad",
+            reportURL: reportURL
+        )
+    }
+
+    @MainActor
     static func rootView<Content: View>(
         @ViewBuilder content: () -> Content
     ) -> some View {
         content()
-            .mhAppRuntimeEnvironment(makeBootstrap())
+            .mhAppRuntimeBootstrap(makeBootstrap())
     }
 }
