@@ -191,6 +191,7 @@ else
 
   if grep -Eq \
     -e '^Sources/(MHAnnouncements|MHRemoteConfig|MHRemoteUpdate)/' \
+    -e '^Sources/MHHouseAds/MHHouseAdCatalog\.swift$' \
     -e '^Tools/RemoteConfigValidator\.swift$' \
     -e '^ci_scripts/tasks/(build|test)_remote_config_validator\.sh$' \
     -e '^ci_scripts/tests/test_remote_config_validator\.py$' <<<"$changed_files"; then

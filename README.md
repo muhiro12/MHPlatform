@@ -75,7 +75,7 @@ code-built native ad views. SDK initialization completes before the adapter
 creates an ad request. 1.14.0 itself adds no consent orchestration; see
 [Consent-managed Ads](#consent-managed-ads) for the opt-in lifecycle.
 
-## Bundled promotions
+## House ads
 
 Add the optional `MHHouseAds` product to an app target. Supply the app's
 `MHAppRuntime` in the SwiftUI environment. Pass localized copy, SF Symbols,
@@ -88,6 +88,12 @@ where to place it and whether a network ad is eligible instead.
 The view uses only the MHDesign product of the MHUI package. It does not
 require an ad unit, load a network ad, measure impressions or record taps.
 Opening or sharing a link and reporting an ad are explicit user actions.
+
+For a shared catalog, pass `MHHouseAdConfiguration(catalogURL:appStoreID:)`
+to `MHHouseAdCatalogView` with localized controls and the same entitlement
+and reporting inputs. See the [catalog format](Designs/Architecture/house-ads.md).
+Only this variant fetches a catalog. It requires no app-specific configuration
+in the package.
 
 ## Consent-managed Ads
 
@@ -247,7 +253,7 @@ Granular core-safe products, optional UI bridges, and optional shells:
 - `MHFilePackage` (directory-package transport and suggested export filenames)
 - `MHLogging`
 - `MHLoggingUI`
-- `MHHouseAds` (optional local promotion views for app targets)
+- `MHHouseAds` (optional promotion views for app targets)
 - `MHNotificationPlans`
 - `MHNotificationPayloads`
 - `MHNotificationDeepLinking`
@@ -434,8 +440,9 @@ bash ci_scripts/tasks/check_repository_rules.sh
 
 This retained rule entry point runs SwiftLint, consumer fixture checks, and the
 package-backed remote configuration publisher validator tests. The validator
-compiles only the owning configuration, update, and announcement modules with Apple's Swift compiler;
-it adds no app product or third-party dependency.
+compiles the configuration, update and announcement modules and the house ad
+catalog decoder with Apple's Swift compiler. It adds no app product or
+third-party dependency.
 
 If you prefer to run SwiftLint directly through the repository wrapper:
 

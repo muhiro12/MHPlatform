@@ -1,7 +1,7 @@
 import Foundation
 import SwiftUI
 
-/// One bundled promotion. The app owns its copy, artwork and destination.
+/// One promotion. The app owns its copy, artwork and destination.
 public struct MHHouseAd {
     /// Open a destination on this device or share its URL with another device.
     public enum Action {

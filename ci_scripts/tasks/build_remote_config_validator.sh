@@ -30,4 +30,5 @@ xcrun swiftc "${compiler_options[@]}" -emit-module -emit-library \
   "$repository_root"/Sources/MHAnnouncements/*.swift -o "$output_directory/libMHAnnouncements.dylib"
 xcrun swiftc "${compiler_options[@]}" -I "$output_directory" -L "$output_directory" \
   -lMHRemoteConfig -lMHRemoteUpdate -lMHAnnouncements -Xlinker -rpath -Xlinker @executable_path \
+  "$repository_root/Sources/MHHouseAds/MHHouseAdCatalog.swift" \
   "$repository_root/Tools/RemoteConfigValidator.swift" -o "$output_directory/mh-validate-remote-config"

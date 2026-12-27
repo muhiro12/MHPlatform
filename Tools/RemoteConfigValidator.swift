@@ -24,7 +24,8 @@ enum RemoteConfigValidator {
         case usage
 
         var description: String {
-            "Usage: mh-validate-remote-config <candidate> [previous] or (--announcements | --historical) <file>"
+            "Usage: mh-validate-remote-config <candidate> [previous] or "
+                + "(--house-ads | --announcements | --historical) <file>"
         }
     }
 
@@ -43,6 +44,15 @@ enum RemoteConfigValidator {
         let arguments = Array(CommandLine.arguments.dropFirst())
         guard (1...maximumArgumentCount).contains(arguments.count), let path = arguments.first else {
             throw Failure.usage
+        }
+        if path == "--house-ads" {
+            guard arguments.count == maximumArgumentCount else {
+                throw Failure.usage
+            }
+            let data = try Data(contentsOf: URL(fileURLWithPath: arguments[1]))
+            let catalog = try MHHouseAdCatalog.decode(data)
+            print("Validated \(catalog.items.count) house ads")
+            return
         }
         if path == "--announcements" {
             guard arguments.count == maximumArgumentCount else {

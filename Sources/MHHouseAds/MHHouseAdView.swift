@@ -71,13 +71,17 @@ public struct MHHouseAdView: View {
         self.reportURL = reportURL
     }
 
+    static func isEligible(status: MHPremiumStatus, hasSavedSubscription: Bool) -> Bool {
+        status == .inactive && !hasSavedSubscription
+    }
+
     static func selection(
         from ads: [MHHouseAd],
         draw: UInt,
         status: MHPremiumStatus,
         hasSavedSubscription: Bool
     ) -> MHHouseAd? {
-        guard status == .inactive, !hasSavedSubscription, !ads.isEmpty else {
+        guard isEligible(status: status, hasSavedSubscription: hasSavedSubscription), !ads.isEmpty else {
             return nil
         }
         return ads[Int(draw % UInt(ads.count))]

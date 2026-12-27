@@ -22,8 +22,10 @@ class RemoteConfigValidatorTests(unittest.TestCase):
             "features": {"remoteUpdate": {"schemaVersion": 1, "revision": 2, "requirement": None}},
         }
 
-    def validate(self, candidate, previous=None, announcements=False, historical=False):
+    def validate(self, candidate, previous=None, announcements=False, historical=False, house_ads=False):
         arguments = [str(VALIDATOR)]
+        if house_ads:
+            arguments.append("--house-ads")
         if announcements:
             arguments.append("--announcements")
         if historical:
@@ -34,6 +36,17 @@ class RemoteConfigValidatorTests(unittest.TestCase):
                 path.write_text(json.dumps(document))
                 arguments.append(str(path))
         return subprocess.run(arguments, capture_output=True, text=True, check=False)
+
+    def test_shared_house_ads_use_the_catalog_decoder(self):
+        catalog = {"schemaVersion": 1, "defaultLanguage": "en", "items": []}
+        self.assertEqual(self.validate(catalog, house_ads=True).returncode, 0)
+        catalog["items"].append({
+            "name": "Reader", "appStoreID": 123, "systemImage": "book",
+            "platforms": ["iOS"], "action": "open", "localizations": {"ja": "読む"},
+        })
+        self.assertNotEqual(self.validate(catalog, house_ads=True).returncode, 0)
+        catalog["items"][0]["localizations"]["en"] = "Read"
+        self.assertEqual(self.validate(catalog, house_ads=True).returncode, 0)
 
     def test_existing_document_and_unchanged_revision_are_accepted(self):
         self.assertEqual(self.validate(self.previous, self.previous).returncode, 0)
