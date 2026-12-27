@@ -9,6 +9,26 @@ struct MHHouseAdStoreTests {
     private let empty = Data(#"{"schemaVersion":1,"defaultLanguage":"en","items":[]}"#.utf8)
 
     @Test
+    func expiresVisibleOfferWithoutAnotherLoad() async {
+        let store = MHHouseAdStore()
+        let end = store.selectionDate.addingTimeInterval(0.05)
+        let item = MHHouseAdCatalog.Item(
+            name: "Reader",
+            appStoreID: 1,
+            systemImage: "book",
+            platforms: [.mobile],
+            action: .open,
+            localizations: ["en": "Read"],
+            startsAt: nil,
+            endsAt: end
+        )
+        #expect(item.matches(appID: 2, platform: .mobile, date: store.selectionDate))
+        await store.followSchedule([end])
+        #expect(Date.now >= end)
+        #expect(!item.matches(appID: 2, platform: .mobile, date: store.selectionDate))
+    }
+
+    @Test
     func invalidReplacementClearsCatalogAndLogsOnlyTheReason() async throws {
         let url = URL.temporaryDirectory.appending(path: UUID().uuidString)
         try empty.write(to: url)

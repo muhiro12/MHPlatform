@@ -8,6 +8,7 @@ import Observation
 final class MHHouseAdStore {
     private let session: URLSession
     private var loaded: (configuration: MHHouseAdConfiguration, catalog: MHHouseAdCatalog)?
+    private(set) var selectionDate = Date.now
 
     convenience init() {
         self.init(session: .shared)
@@ -24,10 +25,27 @@ final class MHHouseAdStore {
         return loaded.catalog
     }
 
+    // A timeline can defer rendering even when an expired link is still on screen.
+    func followSchedule(_ boundaries: [Date]) async {
+        selectionDate = .now
+        do {
+            for boundary in boundaries {
+                while boundary > selectionDate {
+                    try await Task.sleep(for: .seconds(boundary.timeIntervalSinceNow))
+                    try Task.checkCancellation()
+                    selectionDate = .now
+                }
+            }
+        } catch {
+            return
+        }
+    }
+
     func refresh(_ configuration: MHHouseAdConfiguration, failureLogger: MHLogger?) async {
         do {
             let catalog = try await configuration.load(session: session)
             try Task.checkCancellation()
+            selectionDate = .now
             loaded = (configuration, catalog)
         } catch {
             guard !Task.isCancelled, !(error is CancellationError), (error as? URLError)?.code != .cancelled else {

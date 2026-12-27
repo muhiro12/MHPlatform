@@ -24,11 +24,16 @@ public struct MHHouseAdCatalogView: View {
     /// Loads on appearance and foreground entry. The system HTTP cache handles freshness.
     public var body: some View {
         if runtime.premiumStatus == .inactive {
+            let catalog = store.catalog(for: configuration)
+            let boundaries = scenePhase == .background ? nil : catalog?.boundaries
             ZStack {
-                if let catalog = store.catalog(for: configuration) {
-                    TimelineView(.explicit([Date.now] + catalog.boundaries.filter { $0 > .now })) { context in
-                        placement(catalog, at: context.date)
-                    }
+                if let catalog {
+                    placement(catalog, at: store.selectionDate)
+                }
+            }
+            .task(id: boundaries) {
+                if let boundaries {
+                    await store.followSchedule(boundaries)
                 }
             }
             .task(id: scenePhase == .active ? configuration : nil) {
