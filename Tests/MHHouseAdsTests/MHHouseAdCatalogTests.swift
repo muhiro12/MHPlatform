@@ -94,10 +94,12 @@ struct MHHouseAdCatalogTests {
         let catalog = try await MHHouseAdConfiguration(catalogURL: url, appStoreID: 1).load(session: session)
         #expect(catalog.items.isEmpty)
         let insecure = try #require(URL(string: "http://example.invalid/catalog"))
-        for invalidURL in [url.appending(path: "missing"), insecure] {
-            await #expect(throws: URLError.self) {
-                _ = try await MHHouseAdConfiguration(catalogURL: invalidURL, appStoreID: 1).load(session: session)
-            }
+        await #expect(throws: URLError.self) {
+            _ = try await MHHouseAdConfiguration(catalogURL: insecure, appStoreID: 1).load(session: session)
+        }
+        let missing = MHHouseAdConfiguration(catalogURL: url.appending(path: "missing"), appStoreID: 1)
+        await #expect(throws: MHHouseAdConfiguration.Failure.httpStatus(404)) {
+            _ = try await missing.load(session: session)
         }
     }
 }

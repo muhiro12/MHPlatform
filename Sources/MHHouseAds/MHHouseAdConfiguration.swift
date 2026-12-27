@@ -2,6 +2,10 @@ import Foundation
 
 /// A shared promotion catalog and the identity of the app displaying it.
 public struct MHHouseAdConfiguration: Hashable, Sendable {
+    enum Failure: Error, Equatable {
+        case httpStatus(Int)
+    }
+
     private static let success = 200
     private let catalogURL: URL
     private let appStoreID: Int
@@ -25,9 +29,11 @@ public struct MHHouseAdConfiguration: Hashable, Sendable {
             throw URLError(.badURL)
         }
         let (data, response) = try await session.data(from: catalogURL)
-        guard let http = response as? HTTPURLResponse, http.url?.scheme == "https",
-              http.statusCode == Self.success else {
+        guard let http = response as? HTTPURLResponse, http.url?.scheme == "https" else {
             throw URLError(.badServerResponse)
+        }
+        guard http.statusCode == Self.success else {
+            throw Failure.httpStatus(http.statusCode)
         }
         return try MHHouseAdCatalog.decode(data)
     }

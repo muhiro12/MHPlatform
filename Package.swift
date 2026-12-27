@@ -212,6 +212,7 @@ let package = Package(
             name: "MHHouseAds",
             dependencies: [
                 "MHAppRuntime",
+                "MHLogging",
                 .product(name: "MHDesign", package: "MHUI")
             ]
         ),
@@ -354,7 +355,7 @@ let package = Package(
         ),
 
         // Runtime and module behavior tests.
-        .testTarget(name: "MHHouseAdsTests", dependencies: ["MHHouseAds"]),
+        .testTarget(name: "MHHouseAdsTests", dependencies: ["MHHouseAds", "MHAppRuntime", "MHLogging"]),
         .testTarget(name: "MHAnnouncementsTests", dependencies: ["MHAnnouncements"]),
         .testTarget(
             name: "MHRemoteConfigTests",

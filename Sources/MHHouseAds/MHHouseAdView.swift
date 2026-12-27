@@ -11,16 +11,13 @@ public struct MHHouseAdView: View {
     @State private var draw = UInt.random(in: .min ... .max)
 
     private let ads: [MHHouseAd]
-    private let hasSavedSubscription: Bool
     private let disclosure: LocalizedStringResource
     private let reportTitle: LocalizedStringResource
     private let reportURL: URL
 
     /// Renders no content for unknown or subscribed users, or when there are no offers.
     public var body: some View {
-        if let offer = Self.selection(
-            from: ads, draw: draw, status: runtime.premiumStatus, hasSavedSubscription: hasSavedSubscription
-        ) {
+        if let offer = MHHouseAd.selection(from: ads, draw: draw, status: runtime.premiumStatus) {
             VStack(alignment: .leading, spacing: metrics.spacing.inline) {
                 HStack(spacing: metrics.spacing.inline) {
                     Label {
@@ -55,36 +52,18 @@ public struct MHHouseAdView: View {
         }
     }
 
-    /// Supply the eligible offers, last saved entitlement and localized labels from the app.
+    /// Supply the eligible offers and localized labels from the app.
     /// The selection is stable for this view identity while the ordered offers stay the same.
     public init(
         ads: [MHHouseAd],
-        hasSavedSubscription: Bool,
         disclosure: LocalizedStringResource,
         reportTitle: LocalizedStringResource,
         reportURL: URL
     ) {
         self.ads = ads
-        self.hasSavedSubscription = hasSavedSubscription
         self.disclosure = disclosure
         self.reportTitle = reportTitle
         self.reportURL = reportURL
-    }
-
-    static func isEligible(status: MHPremiumStatus, hasSavedSubscription: Bool) -> Bool {
-        status == .inactive && !hasSavedSubscription
-    }
-
-    static func selection(
-        from ads: [MHHouseAd],
-        draw: UInt,
-        status: MHPremiumStatus,
-        hasSavedSubscription: Bool
-    ) -> MHHouseAd? {
-        guard isEligible(status: status, hasSavedSubscription: hasSavedSubscription), !ads.isEmpty else {
-            return nil
-        }
-        return ads[Int(draw % UInt(ads.count))]
     }
 
     @ViewBuilder

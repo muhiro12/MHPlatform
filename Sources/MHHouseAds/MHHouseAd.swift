@@ -1,4 +1,5 @@
 import Foundation
+import MHAppRuntime
 import SwiftUI
 
 /// One promotion. The app owns its copy, artwork and destination.
@@ -30,5 +31,12 @@ public struct MHHouseAd {
         self.message = message
         self.actionTitle = actionTitle
         self.action = action
+    }
+
+    static func selection(from ads: [Self], draw: UInt, status: MHPremiumStatus) -> Self? {
+        guard status == .inactive, !ads.isEmpty else {
+            return nil
+        }
+        return ads[Int(draw % UInt(ads.count))]
     }
 }

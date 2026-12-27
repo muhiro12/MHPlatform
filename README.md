@@ -79,7 +79,7 @@ creates an ad request. 1.14.0 itself adds no consent orchestration; see
 
 Add the optional `MHHouseAds` product to an app target. Supply the app's
 `MHAppRuntime` in the SwiftUI environment. Pass localized copy, SF Symbols,
-links and the saved entitlement to `MHHouseAdView`. See the
+and links to `MHHouseAdView`. See the
 [split runtime example](Fixtures/Consumers/SplitRuntimeConsumer/Sources/SplitRuntimeConsumer/SplitRuntimeConsumer.swift).
 A placement picks one offer for its view identity. Empty lists, unresolved
 purchases and active subscriptions produce no content. The host decides
@@ -90,8 +90,9 @@ require an ad unit, load a network ad, measure impressions or record taps.
 Opening or sharing a link and reporting an ad are explicit user actions.
 
 For a shared catalog, pass `MHHouseAdConfiguration(catalogURL:appStoreID:)`
-to `MHHouseAdCatalogView` with localized controls and the same entitlement
-and reporting inputs. See the [catalog format](Designs/Architecture/house-ads.md).
+to `MHHouseAdCatalogView` with localized controls and a reporting destination.
+The runtime provides the only subscription check. Pass a failure logger to
+diagnose catalog loading. See the [catalog format](Designs/Architecture/house-ads.md).
 Only this variant fetches a catalog. It requires no app-specific configuration
 in the package.
 

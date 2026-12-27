@@ -1,4 +1,5 @@
 import MHAppRuntime
+import MHLogging
 import SwiftUI
 
 /// Displays one eligible offer from a shared catalog in a confirmed free session.
@@ -10,10 +11,10 @@ public struct MHHouseAdCatalogView: View {
     private var locale
     @Environment(\.scenePhase)
     private var scenePhase
-    @State private var loaded: (configuration: MHHouseAdConfiguration, catalog: MHHouseAdCatalog)?
+    @State private var store = MHHouseAdStore()
 
     private let configuration: MHHouseAdConfiguration
-    private let hasSavedSubscription: Bool
+    private let failureLogger: MHLogger?
     private let openTitle: LocalizedStringResource
     private let shareTitle: LocalizedStringResource
     private let disclosure: LocalizedStringResource
@@ -22,11 +23,11 @@ public struct MHHouseAdCatalogView: View {
 
     /// Loads on appearance and foreground entry. The system HTTP cache handles freshness.
     public var body: some View {
-        if MHHouseAdView.isEligible(status: runtime.premiumStatus, hasSavedSubscription: hasSavedSubscription) {
+        if runtime.premiumStatus == .inactive {
             ZStack {
-                if let loaded, loaded.configuration == configuration {
-                    TimelineView(.explicit([Date.now] + loaded.catalog.boundaries.filter { $0 > .now })) { context in
-                        placement(loaded.catalog, at: context.date)
+                if let catalog = store.catalog(for: configuration) {
+                    TimelineView(.explicit([Date.now] + catalog.boundaries.filter { $0 > .now })) { context in
+                        placement(catalog, at: context.date)
                     }
                 }
             }
@@ -34,27 +35,24 @@ public struct MHHouseAdCatalogView: View {
                 guard scenePhase == .active else {
                     return
                 }
-                let catalog = try? await configuration.load(session: .shared)
-                guard !Task.isCancelled else {
-                    return
-                }
-                loaded = catalog.map { (configuration, $0) }
+                await store.refresh(configuration, failureLogger: failureLogger)
             }
         }
     }
 
     /// Localize the controls in the host. Only product names, messages and symbols come from the catalog.
+    /// The optional logger receives only failure categories and numeric codes.
     public init(
         configuration: MHHouseAdConfiguration,
-        hasSavedSubscription: Bool,
         openTitle: LocalizedStringResource,
         shareTitle: LocalizedStringResource,
         disclosure: LocalizedStringResource,
         reportTitle: LocalizedStringResource,
-        reportURL: URL
+        reportURL: URL,
+        failureLogger: MHLogger? = nil
     ) {
         self.configuration = configuration
-        self.hasSavedSubscription = hasSavedSubscription
+        self.failureLogger = failureLogger
         self.openTitle = openTitle
         self.shareTitle = shareTitle
         self.disclosure = disclosure
@@ -78,7 +76,6 @@ public struct MHHouseAdCatalogView: View {
                 locale: locale,
                 titles: (openTitle, shareTitle)
             ),
-            hasSavedSubscription: hasSavedSubscription,
             disclosure: disclosure,
             reportTitle: reportTitle,
             reportURL: reportURL

@@ -35,6 +35,15 @@ configuration envelope or relationship to update or announcement revisions.
   load, invalid feed or empty selection shows nothing. Use an empty array
   to clear the catalog. A file URL can exercise the same decoder offline.
 
+Both views use the current premium status from the runtime. No saved
+subscription flag is required. The catalog view triggers refreshes for
+active placements. A separate in-memory store owns loading and retention.
+Pass an optional `MHLogger` as `failureLogger` to receive
+`house_ads.catalog_failed` warnings. Metadata contains a failure category
+and, when available, an HTTP status or transport error code. No URL,
+content or purchase state is recorded. Cancellation leaves the previous
+catalog intact. A missing local fixture clears it without a warning.
+
 Run the [publisher tool](../../ci_scripts/tasks/build_remote_config_validator.sh)
 and pass `--house-ads <file>` to the resulting `mh-validate-remote-config`
 executable. The validator and view share one decoder. Validate product

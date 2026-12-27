@@ -23,6 +23,10 @@ final class CatalogURLProtocol: URLProtocol {
             client?.urlProtocol(self, didFailWithError: URLError(.badURL))
             return
         }
+        if url.path == "/offline" {
+            client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
+            return
+        }
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: Data(#"{"schemaVersion":1,"defaultLanguage":"en","items":[]}"#.utf8))
         client?.urlProtocolDidFinishLoading(self)

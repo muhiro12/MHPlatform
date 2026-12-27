@@ -49,7 +49,7 @@ enum SplitRuntimeConsumer {
     }
 
     @MainActor
-    static func placement(destination: URL, reportURL: URL, subscribed: Bool) -> some View {
+    static func placement(destination: URL, reportURL: URL) -> some View {
         MHHouseAdView(
             ads: [
                 .init(
@@ -60,7 +60,6 @@ enum SplitRuntimeConsumer {
                     action: .open(destination)
                 )
             ],
-            hasSavedSubscription: subscribed,
             disclosure: "Ad",
             reportTitle: "Report this ad",
             reportURL: reportURL
